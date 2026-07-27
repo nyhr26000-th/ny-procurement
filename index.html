@@ -75,6 +75,16 @@ body {
   flex-direction: column;
 }
 
+/* TOP ANIMATED PROGRESS BAR */
+#top-progress-bar {
+  position: fixed; top: 0; left: 0; right: 0; height: 4px;
+  background: linear-gradient(90deg, var(--gold-400), var(--emerald-500), var(--blue-600));
+  z-index: 10000; opacity: 0; transition: opacity 0.2s var(--ease);
+  background-size: 200% 100%; animation: loadingMove 1.5s infinite linear;
+}
+#top-progress-bar.active { opacity: 1; }
+@keyframes loadingMove { 0% { background-position: 100% 0; } 100% { background-position: -100% 0; } }
+
 /* LAYOUT */
 .app-container { display: flex; flex: 1; min-height: 100vh; position: relative; }
 
@@ -85,13 +95,8 @@ body {
   transition: all 0.25s var(--ease);
 }
 
-/* SIDEBAR TOGGLE COLLAPSED STATE */
 .app-container.sidebar-collapsed .sidebar {
-  width: 0;
-  padding: 0;
-  overflow: hidden;
-  opacity: 0;
-  pointer-events: none;
+  width: 0; padding: 0; overflow: hidden; opacity: 0; pointer-events: none;
 }
 
 .brand-card {
@@ -135,7 +140,6 @@ body {
 }
 .topbar-org-info { display: flex; align-items: center; gap: 12px; }
 
-/* HAMBURGER TOGGLE BUTTON */
 .btn-hamburger {
   width: 40px; height: 40px; border-radius: var(--radius-md);
   border: 1px solid var(--border); background: var(--surface);
@@ -220,8 +224,10 @@ tr:hover td { background-color: #f8fafc; }
 .btn-row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
 .btn {
   display: inline-flex; align-items: center; gap: 8px; padding: 9px 18px; border-radius: var(--radius-md);
-  font-family: var(--font-body); font-size: 13.5px; font-weight: 600; border: none; cursor: pointer; transition: all 0.2s var(--ease); text-decoration: none; white-space: nowrap;
+  font-family: var(--font-body); font-size: 13.5px; font-weight: 600; border: none; cursor: pointer; transition: all 0.15s var(--ease); text-decoration: none; white-space: nowrap;
+  user-select: none;
 }
+.btn:active { transform: scale(0.97); }
 .btn-primary { background: var(--slate-900); color: #ffffff; }
 .btn-primary:hover { background: #1e293b; transform: translateY(-1px); }
 .btn-emerald { background: linear-gradient(135deg, var(--emerald-500), #059669); color: #ffffff; }
@@ -267,8 +273,8 @@ textarea.form-control { min-height: 84px; resize: vertical; }
 .footer-contact a { color: #60a5fa; text-decoration: none; }
 .footer-contact a:hover { text-decoration: underline; }
 
-/* PRINT PREVIEW */
-#print-preview-area { display: none; background: #ffffff; color: #000000; padding: 2.5cm 2cm; max-width: 21cm; margin: 0 auto; font-family: 'Sarabun', serif; font-size: 14pt; line-height: 1.6; }
+/* PRINT PREVIEW (แบบฟอร์มขอความเห็นชอบจัดซื้อจัดจ้าง) */
+#print-preview-area { display: none; background: #ffffff; color: #000000; padding: 2cm 1.8cm; max-width: 21cm; margin: 0 auto; font-family: 'Sarabun', 'TH Sarabun New', serif; font-size: 14pt; line-height: 1.5; }
 @media print {
   body * { visibility: hidden; }
   #print-preview-area, #print-preview-area * { visibility: visible; }
@@ -277,6 +283,9 @@ textarea.form-control { min-height: 84px; resize: vertical; }
 </style>
 </head>
 <body>
+
+<!-- TOP ANIMATED PROGRESS BAR -->
+<div id="top-progress-bar"></div>
 
 <!-- FLOATING TOAST CONTAINER -->
 <div class="toast-container" id="toast-container"></div>
@@ -294,7 +303,7 @@ textarea.form-control { min-height: 84px; resize: vertical; }
         </div>
       </div>
 
-      <!-- DYNAMIC SIDEBAR MENU (Renders Dashboard only if Guest, All if Logged in) -->
+      <!-- DYNAMIC SIDEBAR MENU -->
       <nav class="nav-menu" id="sidebar-nav-menu">
         <div class="nav-link active" onclick="switchTab('dashboard')"><span class="icon">📊</span> แผงควบคุม (Dashboard)</div>
       </nav>
@@ -313,14 +322,13 @@ textarea.form-control { min-height: 84px; resize: vertical; }
     <!-- TOPBAR -->
     <header class="topbar">
       <div class="topbar-org-info">
-        <!-- HAMBURGER BUTTON TO TOGGLE SIDEBAR -->
         <button class="btn-hamburger" id="hamburger-btn" onclick="toggleSidebar()" title="ซ่อน/แสดง เมนูข้าง">☰</button>
         <div class="org-badge">🏥 สสจ.นครนายก</div>
         <div class="topbar-title" id="topbar-hosp-display">สำนักงานสาธารณสุขจังหวัดนครนายก</div>
       </div>
 
       <div class="topbar-actions">
-        <!-- USER / SESSION DISPLAY -->
+        <button class="btn btn-gold btn-sm" onclick="seedDemoDataCloud()" title="สร้างข้อมูลตัวอย่างสัมพันธ์ทุกชีท">🎲 สร้างข้อมูลตัวอย่างทดลองระบบ</button>
         <div id="user-session-area">
           <div class="btn-row">
             <button class="btn btn-emerald btn-sm" onclick="openLoginModal()">🔑 เข้าสู่ระบบ</button>
@@ -333,11 +341,12 @@ textarea.form-control { min-height: 84px; resize: vertical; }
     <!-- VIEWPORT CONTENT -->
     <main class="viewport">
       
-      <!-- 1. DASHBOARD (PUBLIC VIEWABLE) -->
+      <!-- 1. DASHBOARD -->
       <section id="page-dashboard" class="page active">
         <div class="page-head">
           <h1 class="page-title">📊 ภาพรวมระบบบริหารงานพัสดุ สสจ.นครนายก</h1>
           <div class="btn-row">
+            <button class="btn btn-gold" onclick="seedDemoDataCloud()">🎲 สร้างข้อมูลตัวอย่างสัมพันธ์ทุกชีท</button>
             <button class="btn btn-outline" onclick="loadAllDataFromCloud()">🔄 รีเฟรชข้อมูล Cloud</button>
             <button class="btn btn-emerald" onclick="handleNeedRequestClick()">➕ สร้างแบบเสนอความต้องการ</button>
           </div>
@@ -389,7 +398,7 @@ textarea.form-control { min-height: 84px; resize: vertical; }
         </div>
       </section>
 
-      <!-- 2. NEED REQUESTS (เสนอความต้องการ & WORKFLOW) -->
+      <!-- 2. NEED REQUESTS -->
       <section id="page-needs" class="page">
         <div class="page-head">
           <h1 class="page-title">📋 รายการเสนอความต้องการจัดซื้อ/จัดจ้าง (ขอความเห็นชอบ)</h1>
@@ -635,32 +644,8 @@ textarea.form-control { min-height: 84px; resize: vertical; }
 
             <div style="border:1px solid var(--border); padding:20px; border-radius:var(--radius-md); background:var(--slate-100)">
               <h3 style="color:var(--slate-900); font-size:16px;">📋 รายงานผลการจัดซื้อจัดจ้างประจำปี (สตง.)</h3>
-              <p style="font-size:12.5px; color:var(--slate-500); margin:8px 0 16px 0">รายงานตรวจสอบความพร้อมพัสดุสำหรับการตรวจสอบของ สตง. (ตราครุฑ 3 ซม.)</p>
+              <p style="font-size:12.5px; color:var(--slate-500); margin:8px 0 16px 0">รายงานตรวจสอบความพร้อมพัสดุสำหรับการตรวจสอบของ สตง.</p>
               <button class="btn btn-primary btn-sm" onclick="printDocAuditReport()">🖨️ สร้างรายงาน สตง.</button>
-            </div>
-
-            <div style="border:1px solid var(--border); padding:20px; border-radius:var(--radius-md); background:var(--slate-100)">
-              <h3 style="color:var(--slate-900); font-size:16px;">📦 แบบฟอร์มขอความยินยอม / ยืมครุภัณฑ์</h3>
-              <p style="font-size:12.5px; color:var(--slate-500); margin:8px 0 16px 0">แบบยืมครุภัณฑ์สำหรับเจ้าหน้าที่/หน่วยงานภายนอก</p>
-              <button class="btn btn-outline btn-sm" onclick="printDocBorrow()">🖨️ สร้างใบยืมครุภัณฑ์</button>
-            </div>
-
-            <div style="border:1px solid var(--border); padding:20px; border-radius:var(--radius-md); background:var(--slate-100)">
-              <h3 style="color:var(--slate-900); font-size:16px;">🚚 แบบขอเคลื่อนย้าย / ส่งคืนครุภัณฑ์</h3>
-              <p style="font-size:12.5px; color:var(--slate-500); margin:8px 0 16px 0">หนังสือขออนุมัติเคลื่อนย้ายหรือส่งคืนครุภัณฑ์ภายในส่วนราชการ</p>
-              <button class="btn btn-outline btn-sm" onclick="printDocMoveEquip()">🖨️ สร้างแบบขอเคลื่อนย้าย</button>
-            </div>
-
-            <div style="border:1px solid var(--border); padding:20px; border-radius:var(--radius-md); background:var(--slate-100)">
-              <h3 style="color:var(--slate-900); font-size:16px;">🏢 ทะเบียนผู้ขาย / ผู้รับจ้าง (Printable)</h3>
-              <p style="font-size:12.5px; color:var(--slate-500); margin:8px 0 16px 0">พิมพ์รายงานสรุปรายชื่อคู่ค้าและผู้รับจ้างทั้งหมดประจำปีงบประมาณ</p>
-              <button class="btn btn-outline btn-sm" onclick="printDocVendorsList()">🖨️ พิมพ์ทะเบียนผู้ขาย</button>
-            </div>
-
-            <div style="border:1px solid var(--border); padding:20px; border-radius:var(--radius-md); background:var(--slate-100)">
-              <h3 style="color:var(--slate-900); font-size:16px;">🔧 รายงานสรุปประวัติการซ่อมบำรุงครุภัณฑ์</h3>
-              <p style="font-size:12.5px; color:var(--slate-500); margin:8px 0 16px 0">พิมพ์สรุปประวัติการซ่อมและค่าใช้จ่ายการบำรุงรักษาครุภัณฑ์</p>
-              <button class="btn btn-outline btn-sm" onclick="printDocRepairsList()">🖨️ พิมพ์รายงานซ่อมบำรุง</button>
             </div>
 
           </div>
@@ -680,7 +665,8 @@ textarea.form-control { min-height: 84px; resize: vertical; }
           </div>
           <div class="btn-row">
             <button class="btn btn-primary" onclick="saveGasUrlSetting()">💾 บันทึก URL</button>
-            <button class="btn btn-gold" onclick="runRemoteSetupDatabase()">⚡ กดติดตั้งฐานข้อมูล Google Sheet (setupDatabase)</button>
+            <button class="btn btn-gold" onclick="seedDemoDataCloud()">🎲 สร้างข้อมูลตัวอย่างสัมพันธ์ทุกชีท (Seed Demo Data)</button>
+            <button class="btn btn-outline" onclick="runRemoteSetupDatabase()">⚡ กดติดตั้งฐานข้อมูล Google Sheet (setupDatabase)</button>
           </div>
         </div>
       </section>
@@ -718,7 +704,7 @@ textarea.form-control { min-height: 84px; resize: vertical; }
 
 <script>
 /* ══════════════════════════════════════════════════════════════════════════
-   CLIENT STATE & TOAST SYSTEM
+   CLIENT STATE & UI RESPONSIVENESS (SMOOTH FEEDBACK SYSTEM)
 ══════════════════════════════════════════════════════════════════════════ */
 let GAS_WEB_APP_URL = localStorage.getItem('MOPH_GAS_URL') || 'https://script.google.com/macros/s/AKfycby7mQtS3K5qpLYD3jv4OwbpOvodvCykEQfoaXNekgiwumB4FMpzyjjN60vp-9jpIf9l/exec';
 
@@ -743,6 +729,13 @@ let DB = {
   vendors: [],
   repairLog: []
 };
+
+// SHOW/HIDE TOP PROGRESS BAR
+function showLoadingProgress(active = true) {
+  const bar = document.getElementById('top-progress-bar');
+  if (active) bar.classList.add('active');
+  else bar.classList.remove('active');
+}
 
 // TOGGLE SIDEBAR (HAMBURGER)
 function toggleSidebar() {
@@ -782,12 +775,10 @@ function renderSidebarNavMenu() {
   const menuContainer = document.getElementById('sidebar-nav-menu');
   
   if (!CURRENT_USER) {
-    // GUEST MODE: Show ONLY Dashboard menu item
     menuContainer.innerHTML = `
       <div class="nav-link active" onclick="switchTab('dashboard')"><span class="icon">📊</span> แผงควบคุม (Dashboard)</div>
     `;
   } else {
-    // LOGGED IN MODE: Show ALL menu items
     menuContainer.innerHTML = `
       <div class="nav-link active" onclick="switchTab('dashboard')"><span class="icon">📊</span> แผงควบคุม (Dashboard)</div>
       <div class="nav-link" onclick="handleProtectedTab('needs')"><span class="icon">📋</span> เสนอความต้องการ (ขอความเห็นชอบ)</div>
@@ -833,6 +824,7 @@ function handleProtectedTab(tabId) {
 }
 
 function switchTab(tabId) {
+  showLoadingProgress(true);
   document.querySelectorAll('.nav-link').forEach(el => el.classList.remove('active'));
   document.querySelectorAll('.page').forEach(el => el.classList.remove('active'));
 
@@ -841,6 +833,8 @@ function switchTab(tabId) {
 
   const page = document.getElementById('page-' + tabId);
   if (page) page.classList.add('active');
+
+  setTimeout(() => showLoadingProgress(false), 200);
 }
 
 function formatBaht(num) {
@@ -853,8 +847,8 @@ function formatBaht(num) {
 function openLoginModal() {
   showModal('🔑 เข้าสู่ระบบใช้งาน', `
     <div class="form-grid" style="grid-template-columns:1fr">
-      <div class="form-group"><label>Username</label><input id="m-log-user" class="form-control" placeholder="ชื่อผู้ใช้"></div>
-      <div class="form-group"><label>Password</label><input id="m-log-pass" type="password" class="form-control" placeholder="รหัสผ่าน"></div>
+      <div class="form-group"><label>Username</label><input id="m-log-user" class="form-control" placeholder="ชื่อผู้ใช้ (เช่น admin หรือ user1)"></div>
+      <div class="form-group"><label>Password</label><input id="m-log-pass" type="password" class="form-control" placeholder="รหัสผ่าน (เช่น admin1234 หรือ user1234)"></div>
     </div>
   `, executeLogin);
 }
@@ -864,6 +858,7 @@ async function executeLogin() {
   const p = document.getElementById('m-log-pass').value.trim();
   if (!u || !p) return alert('กรุณากรอก Username และ Password');
 
+  showLoadingProgress(true);
   showToast('⏳ กำลังตรวจสอบรหัสผ่านกับระบบ...', 'warning', 3000);
   try {
     const res = await fetch(GAS_WEB_APP_URL, {
@@ -875,7 +870,7 @@ async function executeLogin() {
       CURRENT_USER = json.user;
       localStorage.setItem('MOPH_USER_SESSION', JSON.stringify(CURRENT_USER));
       renderUserSessionUI();
-      renderSidebarNavMenu(); // RENDER ALL MENUS AFTER LOGIN!
+      renderSidebarNavMenu();
       closeGenericModal();
       showToast('✅ เข้าสู่ระบบสำเร็จ ยินดีต้อนรับ ' + CURRENT_USER.fullName, 'success');
     } else {
@@ -883,6 +878,8 @@ async function executeLogin() {
     }
   } catch (e) {
     showToast('❌ การเชื่อมต่อล้มเหลว', 'error');
+  } finally {
+    showLoadingProgress(false);
   }
 }
 
@@ -917,6 +914,7 @@ async function executeRegister() {
     return alert('กรุณากรอกข้อมูลสำคัญให้ครบถ้วน');
   }
 
+  showLoadingProgress(true);
   showToast('⏳ กำลังลงทะเบียนข้อมูลผู้ใช้ใหม่...', 'warning', 3000);
   try {
     const res = await fetch(GAS_WEB_APP_URL, {
@@ -928,7 +926,7 @@ async function executeRegister() {
       CURRENT_USER = json.user;
       localStorage.setItem('MOPH_USER_SESSION', JSON.stringify(CURRENT_USER));
       renderUserSessionUI();
-      renderSidebarNavMenu(); // RENDER ALL MENUS AFTER REGISTER!
+      renderSidebarNavMenu();
       closeGenericModal();
       showToast('✅ ' + json.message, 'success');
     } else {
@@ -936,6 +934,8 @@ async function executeRegister() {
     }
   } catch (e) {
     showToast('❌ เกิดข้อผิดพลาดในการลงทะเบียน', 'error');
+  } finally {
+    showLoadingProgress(false);
   }
 }
 
@@ -944,15 +944,16 @@ function handleLogout() {
   CURRENT_USER = null;
   localStorage.removeItem('MOPH_USER_SESSION');
   renderUserSessionUI();
-  renderSidebarNavMenu(); // HIDE MENUS (ONLY DASHBOARD) AFTER LOGOUT!
+  renderSidebarNavMenu();
   switchTab('dashboard');
   showToast('ออกจากระบบเรียบร้อยแล้ว', 'info');
 }
 
 /* ══════════════════════════════════════════════════════════════════════════
-   CLOUD SYNC & DATA RENDERING
+   CLOUD SYNC & SEED DEMO DATA
 ══════════════════════════════════════════════════════════════════════════ */
 async function loadAllDataFromCloud() {
+  showLoadingProgress(true);
   showToast('⏳ กำลังดึงข้อมูลล่าสุดจาก Google Sheets...', 'warning', 2500);
   try {
     const res = await fetch(`${GAS_WEB_APP_URL}?action=getInitialData`);
@@ -963,8 +964,28 @@ async function loadAllDataFromCloud() {
     }
   } catch (e) {
     showToast('ℹ️ แสดงผลจากฐานข้อมูลในเครื่อง (Local Fallback)', 'info');
+  } finally {
+    showLoadingProgress(false);
   }
   renderAllViews();
+}
+
+async function seedDemoDataCloud() {
+  showLoadingProgress(true);
+  showToast('🎲 กำลังสร้างข้อมูลตัวอย่างสัมพันธ์ทุกชีทเข้า Google Sheets...', 'warning', 5000);
+  try {
+    const res = await fetch(`${GAS_WEB_APP_URL}?action=seedDemoData`);
+    const json = await res.json();
+    if (json.success && json.data) {
+      DB = json.data;
+      showToast('✅ สร้างข้อมูลตัวอย่างทดลองระบบสัมพันธ์ทุกชีทเรียบร้อยแล้ว!', 'success');
+      renderAllViews();
+    }
+  } catch (e) {
+    showToast('❌ เกิดข้อผิดพลาดในการสร้างข้อมูลตัวอย่าง', 'error');
+  } finally {
+    showLoadingProgress(false);
+  }
 }
 
 function renderAllViews() {
@@ -993,7 +1014,7 @@ function renderDashboard() {
   const tbody = document.getElementById('recent-procs-tbody');
   const recent = (DB.procs || []).slice(0, 5);
   if (!recent.length) {
-    tbody.innerHTML = `<tr><td colspan="6" class="text-center" style="color:var(--slate-400)">ยังไม่มีรายการจัดซื้อจัดจ้าง</td></tr>`;
+    tbody.innerHTML = `<tr><td colspan="6" class="text-center" style="color:var(--slate-400)">ยังไม่มีรายการจัดซื้อจัดจ้าง (กดปุ่ม "🎲 สร้างข้อมูลตัวอย่าง" เพื่อทดลอง)</td></tr>`;
     return;
   }
   tbody.innerHTML = recent.map(p => `
@@ -1021,7 +1042,7 @@ function renderNeedRequests() {
   const tbody = document.getElementById('needs-tbody');
   const list = DB.requests || [];
   if (!list.length) {
-    tbody.innerHTML = `<tr><td colspan="7" class="text-center" style="color:var(--slate-400)">ยังไม่มีรายการเสนอความต้องการ</td></tr>`;
+    tbody.innerHTML = `<tr><td colspan="7" class="text-center" style="color:var(--slate-400)">ยังไม่มีรายการเสนอความต้องการ (กดปุ่ม "🎲 สร้างข้อมูลตัวอย่าง" เพื่อทดลอง)</td></tr>`;
     return;
   }
   tbody.innerHTML = list.map(r => {
@@ -1116,7 +1137,7 @@ async function saveNeedRequestData() {
     reason: reason,
     totalAmount: qty * price,
     status: 'เสนอขอความเห็นชอบ',
-    items: [{ LineNo: 1, ItemName: itemName, Quantity: qty, Unit: unit, UnitPrice: price, TotalPrice: qty * price }],
+    items: [{ LineNo: 1, ItemName: itemName, Quantity: qty, Unit: unit, UnitPrice: price, TotalPrice: qty * price, LastPrice: price }],
     inspectors: [{
       Seq: 1,
       FullName: document.getElementById('m-ins-name').value,
@@ -1192,20 +1213,22 @@ function openDigitalSignModal(requestId) {
 
 /**
  * ────────────────────────────────────────────────────────────────────────────
- * ALL 7 OFFICIAL DOCUMENT GENERATORS
+ * PRINT PDF FORM matching `แบบฟอร์มขอความเห็นชอบจัดซื้อจัดจ้าง.pdf`
  * ────────────────────────────────────────────────────────────────────────────
  */
 function printOfficialNeedPdf(requestId) {
   const req = (DB.requests || []).find(r => r.RequestID === requestId) || {
     RequestNo: 'ขอความเห็นชอบ 01/68',
-    Subject: 'ขอความเห็นชอบจัดซื้อจัดจ้างวัสดุสำหรับงานพัสดุ',
-    Department: 'สำนักงานสาธารณสุขจังหวัดนครนายก',
-    Phone: '037-311500',
-    TotalAmount: 2500,
+    Subject: 'ขอความเห็นชอบจัดซื้อกระดาษ A4 สำหรับงานรณรงค์สุขภาพ',
+    Department: 'กลุ่มงานควบคุมโรคติดต่อ',
+    Phone: '037-311501',
+    DocNoText: 'สสจ.นย 0032/ว01',
+    RequestDate: '2026-11-25',
+    TotalAmount: 6250,
     CreatedByName: CURRENT_USER ? CURRENT_USER.fullName : 'นายสมพงษ์ รักงาน',
     CreatedByPosition: CURRENT_USER ? CURRENT_USER.position : 'นักวิชาการสาธารณสุขชำนาญการ',
-    Reason: 'เพื่อใช้ในราชการและการปฏิบัติงานของสำนักงานสาธารณสุขจังหวัดนครนายก',
-    ItemsJson: [{ LineNo: 1, ItemName: 'กระดาษ A4 80 แกรม Idea Work', Quantity: 20, Unit: 'รีม', UnitPrice: 125, TotalPrice: 2500 }],
+    Reason: 'เพื่อใช้ในกิจกรรมประชาสัมพันธ์รณรงค์สุขภาพประจำปีงบประมาณ พ.ศ. 2568',
+    ItemsJson: [{ LineNo: 1, ItemName: 'กระดาษ A4 80 แกรม Idea Work', Quantity: 50, Unit: 'รีม', UnitPrice: 125, TotalPrice: 6250, LastPrice: 125 }],
     InspectorsJson: [{ Seq: 1, FullName: 'นายวิชัย ประเสริฐ', Position: 'นักวิชาการสาธารณสุขชำนาญการ', CID: '1269900112233', Email: 'wichai@moph.go.th' }]
   };
 
@@ -1217,95 +1240,459 @@ function printOfficialNeedPdf(requestId) {
 
   const itemRows = items.map((it, idx) => `
     <tr>
-      <td style="border:1px solid #000; text-align:center; padding:4pt">${idx + 1}</td>
-      <td style="border:1px solid #000; padding:4pt">${it.ItemName}</td>
-      <td style="border:1px solid #000; text-align:center; padding:4pt">${it.Quantity} ${it.Unit}</td>
-      <td style="border:1px solid #000; text-align:right; padding:4pt">${formatBaht(it.UnitPrice)}</td>
-      <td style="border:1px solid #000; text-align:right; padding:4pt">${formatBaht(it.TotalPrice)}</td>
+      <td style="border:1px solid #000; text-align:center; padding:3pt 4pt">${idx + 1}</td>
+      <td style="border:1px solid #000; padding:3pt 4pt">${it.ItemName}</td>
+      <td style="border:1px solid #000; text-align:right; padding:3pt 4pt">${formatBaht(it.UnitPrice)}</td>
+      <td style="border:1px solid #000; text-align:center; padding:3pt 4pt">${it.Quantity}</td>
+      <td style="border:1px solid #000; text-align:center; padding:3pt 4pt">${it.Unit}</td>
+      <td style="border:1px solid #000; text-align:right; padding:3pt 4pt">${formatBaht(it.UnitPrice)}</td>
+      <td style="border:1px solid #000; text-align:right; padding:3pt 4pt">${formatBaht(it.TotalPrice)}</td>
+      <td style="border:1px solid #000; text-align:right; padding:3pt 4pt">${formatBaht(it.LastPrice || it.UnitPrice)}</td>
     </tr>
   `).join('');
 
-  const insRows = inspectors.map(ins => `
-    <div style="margin-bottom:4pt">
-      <b>กรรมการ:</b> ${ins.FullName} &nbsp;&nbsp;&nbsp;&nbsp; <b>ตำแหน่ง:</b> ${ins.Position}<br>
-      <b>เลขบัตรประชาชน 13 หลัก:</b> ${ins.CID || '-'} &nbsp;&nbsp;&nbsp;&nbsp; <b>E-mail:</b> ${ins.Email || '-'}
+  const insRows = inspectors.map((ins, i) => `
+    <div style="margin-bottom:3pt; font-size:12.5pt">
+      ${i + 1}. <b>${ins.FullName}</b> ตำแหน่ง ${ins.Position}<br>
+      &nbsp;&nbsp;&nbsp;&nbsp;เลขประจำตัวประชาชน: <b>${ins.CID || '-'}</b> &nbsp;&nbsp;&nbsp; E-mail address: <b>${ins.Email || '-'}</b>
     </div>
   `).join('');
 
   printArea.innerHTML = `
-    <div style="font-size:24pt; font-weight:bold; display:flex; align-items:center; gap:16px; margin-bottom:12pt">
-      <span>🦅</span><span>บันทึกข้อความ</span>
+    <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:8pt">
+      <div style="font-size:26pt; font-weight:bold">🦅 บันทึกข้อความ</div>
     </div>
     
-    <table style="width:100%; border-collapse:collapse; margin-bottom:12pt; font-size:14pt">
-      <tr><td><b>ส่วนราชการ:</b> ${d.hospName || 'สำนักงานสาธารณสุขจังหวัดนครนายก'} โทร. ${req.Phone || '037-311500'}</td></tr>
-      <tr><td><b>ที่:</b> สสจ.นครนายก 0032/ว01 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; <b>วันที่:</b> ${new Date().toLocaleDateString('th-TH')}</td></tr>
-      <tr><td><b>เรื่อง:</b> ${req.Subject}</td></tr>
+    <table style="width:100%; border-collapse:collapse; margin-bottom:8pt; font-size:13.5pt; line-height:1.4">
+      <tr><td><b>ส่วนราชการ:</b> ${d.hospName || 'สำนักงานสาธารณสุขจังหวัดนครนายก'} (${req.Department || 'กลุ่มงานบริหารทั่วไป'}) โทร. ${req.Phone || '037-311500'}</td></tr>
+      <tr><td><b>ที่:</b> ${req.DocNoText || 'สสจ.นย 0032/ว01'} &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; <b>วันที่:</b> ${new Date().toLocaleDateString('th-TH')}</td></tr>
+      <tr><td><b>เรื่อง:</b> รายงานขอความเห็นชอบจัดซื้อ/จัดจ้าง ${req.Subject}</td></tr>
     </table>
 
-    <p style="font-size:14pt"><b>เรียน:</b> ${d.directorPos || 'นายแพทย์สาธารณสุขจังหวัดนครนายก'}</p>
+    <p style="font-size:13.5pt; margin-bottom:6pt"><b>เรียน:</b> ${d.directorPos || 'นายแพทย์สาธารณสุขจังหวัดนครนายก'}</p>
 
-    <p style="text-indent:2.5cm; text-align:justify; margin-top:8pt">
-      ด้วย ${req.Department || 'สำนักงานสาธารณสุขจังหวัดนครนายก'} มีความประสงค์ขออนุมัติและขอความเห็นชอบจัดซื้อจัดจ้างพัสดุ เพื่อใช้ในการปฏิบัติงานราชการ โดยมีรายละเอียดดังต่อไปนี้
+    <p style="text-indent:2.2cm; text-align:justify; margin-bottom:4pt; font-size:13.5pt">
+      ด้วย ${req.Department || 'สำนักงานสาธารณสุขจังหวัดนครนายก'} มีความประสงค์ขอความเห็นชอบจัดซื้อจัดจ้าง ${req.Subject} จำนวน ${items.length} รายการ เพื่อใช้ในราชการ <span style="border-bottom:1px dotted #000">${req.Reason || ''}</span> โดยมีรายละเอียดตารางพัสดุดังต่อไปนี้
     </p>
 
-    <p style="text-indent:2.5cm; margin-top:6pt"><b>เหตุผลความจำเป็น:</b> ${req.Reason || '-'}</p>
-
-    <h4 style="margin-top:10pt; font-size:14pt">รายการพัสดุขอซื้อ/ขอจ้าง:</h4>
-    <table style="width:100%; border-collapse:collapse; margin:8pt 0; border:1px solid #000; font-size:13pt">
+    <table style="width:100%; border-collapse:collapse; margin:6pt 0; border:1px solid #000; font-size:12pt">
       <thead>
-        <tr style="background:#eee">
-          <th style="border:1px solid #000; padding:4pt; text-align:center">ลำดับ</th>
-          <th style="border:1px solid #000; padding:4pt">รายการพัสดุ</th>
-          <th style="border:1px solid #000; padding:4pt; text-align:center">จำนวน</th>
-          <th style="border:1px solid #000; padding:4pt; text-align:right">ราคาต่อหน่วย</th>
-          <th style="border:1px solid #000; padding:4pt; text-align:right">จำนวนเงิน (บาท)</th>
+        <tr style="background:#f1f5f9; text-align:center">
+          <th style="border:1px solid #000; padding:4pt; width:7%">ลำดับ</th>
+          <th style="border:1px solid #000; padding:4pt; width:33%">รายการพัสดุ</th>
+          <th style="border:1px solid #000; padding:4pt; width:12%">ราคาประมาณการ</th>
+          <th style="border:1px solid #000; padding:4pt; width:8%">จำนวน</th>
+          <th style="border:1px solid #000; padding:4pt; width:8%">หน่วย</th>
+          <th style="border:1px solid #000; padding:4pt; width:11%">ราคา/หน่วย</th>
+          <th style="border:1px solid #000; padding:4pt; width:11%">รวมเป็นเงิน</th>
+          <th style="border:1px solid #000; padding:4pt; width:10%">ราคาครั้งหลังสุด</th>
         </tr>
       </thead>
       <tbody>
         ${itemRows}
       </tbody>
       <tfoot>
-        <tr>
-          <th colspan="4" style="border:1px solid #000; text-align:right; padding:4pt">รวมวงเงินงบประมาณทั้งสิ้น</th>
-          <th style="border:1px solid #000; text-align:right; padding:4pt">${formatBaht(req.TotalAmount)}</th>
+        <tr style="font-weight:bold; background:#f8fafc">
+          <td colspan="6" style="border:1px solid #000; text-align:right; padding:4pt">รวมเป็นเงินทั้งสิ้น</td>
+          <td style="border:1px solid #000; text-align:right; padding:4pt">${formatBaht(req.TotalAmount)}</td>
+          <td style="border:1px solid #000"></td>
         </tr>
       </tfoot>
     </table>
 
-    <h4 style="margin-top:10pt; font-size:14pt">คณะกรรมการตรวจรับพัสดุ:</h4>
-    <div style="padding:8pt; border:1px solid #000; margin-bottom:16pt; font-size:13pt">
-      ${insRows || '<div>นายวิชัย ประเสริฐ (นักวิชาการสาธารณสุขชำนาญการ)</div>'}
+    <div style="margin-top:6pt; font-size:13pt">
+      <b>คณะกรรมการตรวจรับพัสดุ:</b>
+      <div style="border:1px solid #000; padding:6pt 10pt; margin-top:4pt; border-radius:4px">
+        ${insRows}
+      </div>
     </div>
 
-    <table style="width:100%; border-collapse:collapse; margin-top:20pt; font-size:13pt">
+    <table style="width:100%; border-collapse:collapse; margin-top:14pt; font-size:12pt">
       <tr>
-        <td style="width:50%; text-align:center; vertical-align:top">
-          <p>ลงชื่อ........................................................</p>
-          <p>(${req.CreatedByName})</p>
-          <p>${req.CreatedByPosition}</p>
-          <p>ผู้ขอความเห็นชอบ</p>
+        <td style="width:50%; vertical-align:top; padding-right:10pt">
+          <div style="text-align:center">
+            <p>ลงชื่อ........................................................</p>
+            <p>( ${req.CreatedByName} )</p>
+            <p>${req.CreatedByPosition}</p>
+            <p style="font-size:11pt; color:#444">ผู้เสนอความต้องการ</p>
+          </div>
+          <div style="margin-top:10pt">
+            <b>ประเภทงบประมาณ:</b><br>
+            [ ✓ ] งบประมาณปกติ &nbsp;&nbsp;&nbsp; [ &nbsp; ] งบเงินบำรุง<br>
+            [ &nbsp; ] งบโครงการประจำปี พ.ศ. 2568<br>
+            วงเงินงบประมาณได้รับอนุมัติ: <b>${formatBaht(req.TotalAmount)}</b> บาท
+          </div>
         </td>
-        <td style="width:50%; text-align:center; vertical-align:top">
-          <p>ลงชื่อ........................................................</p>
-          <p>(${req.OfficerName || 'นายสมชาย ใจดี'})</p>
-          <p>${req.OfficerPosition || 'นักจัดการงานทั่วไปปฏิบัติการ'}</p>
-          <p>เจ้าหน้าที่พัสดุผู้ตรวจสอบ</p>
-        </td>
-      </tr>
-      <tr>
-        <td colspan="2" style="text-align:center; padding-top:24pt">
-          <p><b>ความเห็นของหัวหน้าส่วนราชการ:</b> &nbsp; [ &nbsp; ] อนุมัติ &nbsp;&nbsp;&nbsp; [ &nbsp; ] ไม่อนุมัติ</p>
-          <div style="height:12pt"></div>
-          <p>ลงชื่อ........................................................</p>
-          <p>(${d.director || 'นายแพทย์สุวรรณ เพ็ชรรุ่ง'})</p>
-          <p>${d.directorPos || 'นายแพทย์สาธารณสุขจังหวัดนครนายก'}</p>
+        <td style="width:50%; vertical-align:top; padding-left:10pt; border-left:1px solid #ccc">
+          <div style="font-weight:bold; text-align:center; margin-bottom:4pt">ความเห็นเจ้าหน้าที่พัสดุ</div>
+          <div style="font-size:11.5pt; line-height:1.4">
+            [ ✓ ] เห็นควรจัดซื้อจัดจ้างตาม พ.ร.บ. พัสดุ 2560 โดยวิธีเฉพาะเจาะจง<br>
+            [ ✓ ] กำหนดเวลาแล้วเสร็จภายใน 15 วัน นับถัดจากวันลงนาม<br>
+          </div>
+          <div style="text-align:center; margin-top:12pt">
+            <p>ลงชื่อ........................................................</p>
+            <p>( ${req.OfficerName || 'นายสมชาย ใจดี'} )</p>
+            <p>${req.OfficerPosition || 'นักจัดการงานทั่วไปปฏิบัติการ'}</p>
+          </div>
+          <div style="text-align:center; margin-top:10pt; border-top:1px dashed #aaa; padding-top:6pt">
+            <p><b>ความเห็นชอบจากหัวหน้าส่วนราชการ:</b></p>
+            <p style="margin:4pt 0">[ ✓ ] เห็นชอบอนุมัติให้ดำเนินการได้</p>
+            <p>ลงชื่อ........................................................</p>
+            <p>( ${d.director || 'นายแพทย์สุวรรณ เพ็ชรรุ่ง'} )</p>
+            <p>${d.directorPos || 'นายแพทย์สาธารณสุขจังหวัดนครนายก'}</p>
+          </div>
         </td>
       </tr>
     </table>
   `;
 
   window.print();
+}
+
+/* ══════════════════════════════════════════════════════════════════════════
+   INTERACTIVE MODALS FOR ALL TABLES
+══════════════════════════════════════════════════════════════════════════ */
+function renderPlans() {
+  const tbody = document.getElementById('plans-tbody');
+  const list = DB.plans || [];
+  if (!list.length) {
+    tbody.innerHTML = `<tr><td colspan="9" class="text-center" style="color:var(--slate-400)">ยังไม่มีข้อมูลแผนจัดซื้อจัดจ้าง (กดปุ่ม "🎲 สร้างข้อมูลตัวอย่าง" เพื่อทดลอง)</td></tr>`;
+    return;
+  }
+  tbody.innerHTML = list.map(p => `
+    <tr>
+      <td class="font-mono"><strong>${p.code || p.id}</strong></td>
+      <td><strong>${p.name}</strong></td>
+      <td>${p.category || '-'}</td>
+      <td class="text-center">${p.qty} ${p.unit}</td>
+      <td class="text-right font-mono"><strong>${formatBaht(p.budget)}</strong></td>
+      <td>${p.fundSource || '-'}</td>
+      <td>${p.method || '-'}</td>
+      <td class="text-center"><span class="badge badge-emerald">${p.status || 'อนุมัติแล้ว'}</span></td>
+      <td class="text-center"><button class="btn btn-outline btn-sm" onclick="alert('ดูรายละเอียดแผน ${p.code}')">👁️ ดู</button></td>
+    </tr>
+  `).join('');
+}
+
+function openPlanModal() {
+  if (!CURRENT_USER) return openLoginModal();
+  showModal('📝 เพิ่มแผนจัดซื้อจัดจ้าง (ม.11)', `
+    <div class="form-grid">
+      <div class="form-group" style="grid-column: 1 / -1;"><label>ชื่อรายการแผนจัดซื้อจัดจ้าง <span style="color:red">*</span></label><input id="m-pln-name" class="form-control" placeholder="เช่น จัดซื้อกระดาษ A4 สำหรับปีงบประมาณ 2568"></div>
+      <div class="form-group"><label>หมวดหมู่</label><input id="m-pln-cat" class="form-control" value="วัสดุสำนักงาน"></div>
+      <div class="form-group"><label>จำนวน</label><input id="m-pln-qty" type="number" class="form-control" value="100"></div>
+      <div class="form-group"><label>หน่วยนับ</label><input id="m-pln-unit" class="form-control" value="รีม"></div>
+      <div class="form-group"><label>งบประมาณรวม (บาท)</label><input id="m-pln-budget" type="number" class="form-control" value="12500"></div>
+      <div class="form-group"><label>แหล่งเงิน</label><select id="m-pln-fund" class="form-control"><option>เงินบำรุง</option><option>งบแผ่นดิน</option><option>งบโครงการ</option></select></div>
+      <div class="form-group"><label>วิธีจัดซื้อ</label><select id="m-pln-method" class="form-control"><option>เฉพาะเจาะจง</option><option>e-market</option><option>e-bidding</option></select></div>
+    </div>
+  `, async () => {
+    const name = document.getElementById('m-pln-name').value.trim();
+    if (!name) return alert('กรุณากรอกชื่อรายการแผน');
+    const newPlan = {
+      id: 'PLN-' + Date.now(), code: 'P-' + (DB.plans.length + 1), name: name,
+      category: document.getElementById('m-pln-cat').value, qty: parseFloat(document.getElementById('m-pln-qty').value || 1),
+      unit: document.getElementById('m-pln-unit').value, budget: parseFloat(document.getElementById('m-pln-budget').value || 0),
+      fundSource: document.getElementById('m-pln-fund').value, method: document.getElementById('m-pln-method').value, status: 'อนุมัติแล้ว'
+    };
+    DB.plans.push(newPlan);
+    closeGenericModal();
+    renderPlans();
+    showToast('✅ เพิ่มแผนจัดซื้อจัดจ้างเรียบร้อยแล้ว!', 'success');
+  });
+}
+
+function renderProcurements() {
+  const tbody = document.getElementById('procs-tbody');
+  const list = DB.procs || [];
+  if (!list.length) {
+    tbody.innerHTML = `<tr><td colspan="9" class="text-center" style="color:var(--slate-400)">ยังไม่มีรายการขอซื้อ/ขอจ้าง (กดปุ่ม "🎲 สร้างข้อมูลตัวอย่าง" เพื่อทดลอง)</td></tr>`;
+    return;
+  }
+  tbody.innerHTML = list.map(p => `
+    <tr>
+      <td class="font-mono"><strong>${p.docNo || p.id}</strong></td>
+      <td>${p.date || '-'}</td>
+      <td><strong>${p.name}</strong></td>
+      <td>${p.vendor || '-'}</td>
+      <td class="font-mono">${p.egp || '<span class="badge badge-gold">ไม่มี (ม.23)</span>'}</td>
+      <td class="text-right font-mono"><strong>${formatBaht(p.budget)}</strong></td>
+      <td class="text-right font-mono">${formatBaht(p.wht)}</td>
+      <td class="text-center"><span class="badge badge-emerald">${p.status || 'อนุมัติแล้ว'}</span></td>
+      <td class="text-center"><button class="btn btn-outline btn-sm" onclick="alert('ดูรายละเอียดจัดซื้อ ${p.docNo}')">👁️ ดู</button></td>
+    </tr>
+  `).join('');
+}
+
+function openProcModal() {
+  if (!CURRENT_USER) return openLoginModal();
+  showModal('🛒 สร้างคำขอจัดซื้อ/จัดจ้าง (ม.23 e-GP)', `
+    <div class="form-grid">
+      <div class="form-group" style="grid-column: 1 / -1;"><label>รายการจัดซื้อ/จัดจ้าง <span style="color:red">*</span></label><input id="m-prc-name" class="form-control" placeholder="เช่น จัดซื้อกระดาษ A4 สำหรับงานพัสดุ"></div>
+      <div class="form-group"><label>เลขที่หนังสือ</label><input id="m-prc-doc" class="form-control" value="สสจ.นย 0032/ว${DB.procs.length + 100}"></div>
+      <div class="form-group"><label>วงเงินงบประมาณ (บาท)</label><input id="m-prc-budget" type="number" class="form-control" value="6250"></div>
+      <div class="form-group"><label>ชื่อผู้ขาย/ผู้รับจ้าง</label><input id="m-prc-vendor" class="form-control" value="บริษัท นครนายกไอที ซัพพลาย จำกัด"></div>
+      <div class="form-group"><label>เลข e-GP (ม.23)</label><input id="m-prc-egp" class="form-control" value="67119001234"></div>
+    </div>
+  `, async () => {
+    const name = document.getElementById('m-prc-name').value.trim();
+    if (!name) return alert('กรุณากรอกรายการจัดซื้อ');
+    const budget = parseFloat(document.getElementById('m-prc-budget').value || 0);
+    const newProc = {
+      id: 'PRC-' + Date.now(), docNo: document.getElementById('m-prc-doc').value, date: new Date().toISOString().split('T')[0],
+      name: name, budget: budget, vendor: document.getElementById('m-prc-vendor').value, wht: budget * 0.01, egp: document.getElementById('m-prc-egp').value, status: 'อนุมัติเรียบร้อย'
+    };
+    DB.procs.push(newProc);
+    closeGenericModal();
+    renderProcurements();
+    renderDashboard();
+    showToast('✅ บันทึกรายการจัดซื้อเรียบร้อยแล้ว!', 'success');
+  });
+}
+
+function renderContracts() {
+  const tbody = document.getElementById('contracts-tbody');
+  const list = DB.contracts || [];
+  if (!list.length) {
+    tbody.innerHTML = `<tr><td colspan="8" class="text-center" style="color:var(--slate-400)">ยังไม่มีข้อมูลสัญญาและหลักประกัน (กดปุ่ม "🎲 สร้างข้อมูลตัวอย่าง" เพื่อทดลอง)</td></tr>`;
+    return;
+  }
+  tbody.innerHTML = list.map(c => `
+    <tr>
+      <td class="font-mono"><strong>${c.contractNo || c.id}</strong></td>
+      <td><strong>${c.vendor}</strong></td>
+      <td class="text-right font-mono"><strong>${formatBaht(c.budget)}</strong></td>
+      <td>${c.startDate || '-'} ถึง ${c.endDate || '-'}</td>
+      <td class="text-right font-mono">${formatBaht(c.bondAmount)}</td>
+      <td>${c.bondType || '-'}</td>
+      <td class="text-center"><span class="badge badge-blue">${c.status || 'ใช้งานตามสัญญา'}</span></td>
+      <td class="text-center"><button class="btn btn-outline btn-sm" onclick="alert('ดูสัญญา ${c.contractNo}')">👁️ ดู</button></td>
+    </tr>
+  `).join('');
+}
+
+function openContractModal() {
+  if (!CURRENT_USER) return openLoginModal();
+  showModal('📜 บันทึกสัญญา & หลักประกันสัญญา', `
+    <div class="form-grid">
+      <div class="form-group"><label>เลขที่สัญญา <span style="color:red">*</span></label><input id="m-cnt-no" class="form-control" value="สัญญา ${DB.contracts.length + 10}/2568"></div>
+      <div class="form-group"><label>ชื่อคู่สัญญา/ผู้รับจ้าง</label><input id="m-cnt-vendor" class="form-control" value="บริษัท นครนายกไอที ซัพพลาย จำกัด"></div>
+      <div class="form-group"><label>วงเงินสัญญา (บาท)</label><input id="m-cnt-budget" type="number" class="form-control" value="110000"></div>
+      <div class="form-group"><label>หลักประกันสัญญา (5%)</label><input id="m-cnt-bond" type="number" class="form-control" value="5500"></div>
+      <div class="form-group"><label>ประเภทหลักประกัน</label><select id="m-cnt-type" class="form-control"><option>หนังสือค้ำประกันธนาคาร (Bank Guarantee)</option><option>เงินสด</option><option>เช็คที่ธนาคารเซ็นสั่งจ่าย</option></select></div>
+    </div>
+  `, async () => {
+    const budget = parseFloat(document.getElementById('m-cnt-budget').value || 0);
+    const newCnt = {
+      id: 'CNT-' + Date.now(), contractNo: document.getElementById('m-cnt-no').value, vendor: document.getElementById('m-cnt-vendor').value,
+      budget: budget, bondAmount: parseFloat(document.getElementById('m-cnt-bond').value || budget * 0.05), bondType: document.getElementById('m-cnt-type').value, status: 'ใช้งานตามสัญญา'
+    };
+    DB.contracts.push(newCnt);
+    closeGenericModal();
+    renderContracts();
+    showToast('✅ บันทึกสัญญาเรียบร้อยแล้ว!', 'success');
+  });
+}
+
+function renderEquipment() {
+  const tbody = document.getElementById('equip-tbody');
+  const list = DB.equip || [];
+  if (!list.length) {
+    tbody.innerHTML = `<tr><td colspan="10" class="text-center" style="color:var(--slate-400)">ยังไม่มีข้อมูลทะเบียนครุภัณฑ์ (กดปุ่ม "🎲 สร้างข้อมูลตัวอย่าง" เพื่อทดลอง)</td></tr>`;
+    return;
+  }
+  tbody.innerHTML = list.map(e => `
+    <tr>
+      <td class="font-mono"><strong>${e.code || e.id}</strong></td>
+      <td><strong>${e.name}</strong></td>
+      <td>${e.brand || '-'}</td>
+      <td>${e.location || '-'}</td>
+      <td>${e.receiveDate || '-'}</td>
+      <td class="text-right font-mono"><strong>${formatBaht(e.price)}</strong></td>
+      <td class="text-right font-mono">${formatBaht(e.accumDeprec)}</td>
+      <td class="text-right font-mono">${formatBaht(e.netValue)}</td>
+      <td class="text-center"><span class="badge badge-emerald">${e.cond || 'ดี'}</span></td>
+      <td class="text-center"><button class="btn btn-outline btn-sm" onclick="alert('ดูครุภัณฑ์ ${e.code}')">👁️ ดู</button></td>
+    </tr>
+  `).join('');
+}
+
+function openEquipModal() {
+  if (!CURRENT_USER) return openLoginModal();
+  showModal('🖥️ ลงทะเบียนครุภัณฑ์ใหม่', `
+    <div class="form-grid">
+      <div class="form-group" style="grid-column: 1 / -1;"><label>ชื่อรายการครุภัณฑ์ <span style="color:red">*</span></label><input id="m-eq-name" class="form-control" placeholder="เช่น เครื่องคอมพิวเตอร์ประมวลผล"></div>
+      <div class="form-group"><label>หมายเลขครุภัณฑ์</label><input id="m-eq-code" class="form-control" value="7440-001-000${DB.equip.length + 1}/68"></div>
+      <div class="form-group"><label>ยี่ห้อ/รุ่น</label><input id="m-eq-brand" class="form-control" value="DELL OptiPlex"></div>
+      <div class="form-group"><label>สถานที่ตั้ง/กลุ่มงาน</label><input id="m-eq-loc" class="form-control" value="กลุ่มงานบริหารทั่วไป"></div>
+      <div class="form-group"><label>ราคาทุน (บาท)</label><input id="m-eq-price" type="number" class="form-control" value="22000"></div>
+    </div>
+  `, async () => {
+    const price = parseFloat(document.getElementById('m-eq-price').value || 0);
+    const newEq = {
+      id: 'EQP-' + Date.now(), code: document.getElementById('m-eq-code').value, name: document.getElementById('m-eq-name').value,
+      brand: document.getElementById('m-eq-brand').value, location: document.getElementById('m-eq-loc').value, receiveDate: new Date().toISOString().split('T')[0],
+      price: price, lifespan: 5, accumDeprec: price * 0.2, netValue: price * 0.8, cond: 'ดี'
+    };
+    DB.equip.push(newEq);
+    closeGenericModal();
+    renderEquipment();
+    renderDashboard();
+    showToast('✅ ลงทะเบียนครุภัณฑ์เรียบร้อยแล้ว!', 'success');
+  });
+}
+
+function renderMaterials() {
+  const tbody = document.getElementById('mats-tbody');
+  const list = DB.mats || [];
+  if (!list.length) {
+    tbody.innerHTML = `<tr><td colspan="9" class="text-center" style="color:var(--slate-400)">ยังไม่มีข้อมูลคลังวัสดุ (กดปุ่ม "🎲 สร้างข้อมูลตัวอย่าง" เพื่อทดลอง)</td></tr>`;
+    return;
+  }
+  tbody.innerHTML = list.map(m => {
+    const isLow = parseFloat(m.qty) <= parseFloat(m.minQty);
+    const stockBadge = isLow ? `<span class="badge badge-rose">⚠️ ใกล้หมดคลัง</span>` : `<span class="badge badge-emerald">ปกติ</span>`;
+    return `
+      <tr>
+        <td class="font-mono"><strong>${m.code || m.id}</strong></td>
+        <td><strong>${m.name}</strong></td>
+        <td>${m.category || '-'}</td>
+        <td class="text-center font-mono"><strong>${m.qty} ${m.unit}</strong></td>
+        <td class="text-center font-mono">${m.minQty}</td>
+        <td class="text-right font-mono">${formatBaht(m.unitPrice)}</td>
+        <td class="text-right font-mono"><strong>${formatBaht(parseFloat(m.qty) * parseFloat(m.unitPrice))}</strong></td>
+        <td class="text-center">${stockBadge}</td>
+        <td class="text-center"><button class="btn btn-outline btn-sm" onclick="alert('ดูวัสดุ ${m.name}')">👁️ ดู</button></td>
+      </tr>
+    `;
+  }).join('');
+}
+
+function openMatModal() {
+  if (!CURRENT_USER) return openLoginModal();
+  showModal('📦 เพิ่มพัสดุ/วัสดุเข้าคลัง', `
+    <div class="form-grid">
+      <div class="form-group" style="grid-column: 1 / -1;"><label>ชื่อวัสดุ <span style="color:red">*</span></label><input id="m-mat-name" class="form-control" placeholder="เช่น กระดาษ A4 80 แกรม"></div>
+      <div class="form-group"><label>รหัสวัสดุ</label><input id="m-mat-code" class="form-control" value="MAT-00${DB.mats.length + 1}"></div>
+      <div class="form-group"><label>จำนวนในคลัง</label><input id="m-mat-qty" type="number" class="form-control" value="50"></div>
+      <div class="form-group"><label>หน่วยนับ</label><input id="m-mat-unit" class="form-control" value="รีม"></div>
+      <div class="form-group"><label>ราคาต่อหน่วย (บาท)</label><input id="m-mat-price" type="number" class="form-control" value="125"></div>
+      <div class="form-group"><label>ระดับแจ้งเตือน (Min Stock)</label><input id="m-mat-min" type="number" class="form-control" value="20"></div>
+    </div>
+  `, async () => {
+    const name = document.getElementById('m-mat-name').value.trim();
+    if (!name) return alert('กรุณากรอกชื่อวัสดุ');
+    const newMat = {
+      id: 'MAT-' + Date.now(), code: document.getElementById('m-mat-code').value, name: name, category: 'วัสดุสำนักงาน',
+      qty: parseFloat(document.getElementById('m-mat-qty').value || 0), unit: document.getElementById('m-mat-unit').value,
+      unitPrice: parseFloat(document.getElementById('m-mat-price').value || 0), minQty: parseFloat(document.getElementById('m-mat-min').value || 10)
+    };
+    DB.mats.push(newMat);
+    closeGenericModal();
+    renderMaterials();
+    renderDashboard();
+    showToast('✅ บันทึกวัสดุเข้าคลังเรียบร้อยแล้ว!', 'success');
+  });
+}
+
+function openReqModal() {
+  if (!CURRENT_USER) return openLoginModal();
+  showModal('📥 เบิกจ่ายวัสดุออนไลน์', `
+    <div class="form-grid">
+      <div class="form-group" style="grid-column: 1 / -1;"><label>รายการวัสดุที่ขอเบิก</label><select id="m-rq-mat" class="form-control">${(DB.mats||[]).map(m=>`<option value="${m.id}">${m.name} (คงเหลือ: ${m.qty} ${m.unit})</option>`).join('')}</select></div>
+      <div class="form-group"><label>จำนวนที่ขอเบิก</label><input id="m-rq-qty" type="number" class="form-control" value="2"></div>
+      <div class="form-group"><label>ผู้ขอเบิก</label><input class="form-control" value="${CURRENT_USER.fullName}" readonly></div>
+    </div>
+  `, () => {
+    closeGenericModal();
+    showToast('✅ ส่งคำขอเบิกจ่ายวัสดุเรียบร้อยแล้ว!', 'success');
+  });
+}
+
+function renderVendors() {
+  const tbody = document.getElementById('vendors-tbody');
+  const list = DB.vendors || [];
+  if (!list.length) {
+    tbody.innerHTML = `<tr><td colspan="8" class="text-center" style="color:var(--slate-400)">ยังไม่มีข้อมูลคู่ค้า/ผู้รับจ้าง (กดปุ่ม "🎲 สร้างข้อมูลตัวอย่าง" เพื่อทดลอง)</td></tr>`;
+    return;
+  }
+  tbody.innerHTML = list.map(v => `
+    <tr>
+      <td class="font-mono"><strong>${v.code || v.id}</strong></td>
+      <td><strong>${v.name}</strong></td>
+      <td class="font-mono">${v.taxNo || '-'}</td>
+      <td>${v.contact || '-'}</td>
+      <td>${v.phone || '-'}</td>
+      <td>${v.bankName || '-'} ${v.bankAcc || ''}</td>
+      <td class="text-center"><span class="badge badge-emerald">ปกติ</span></td>
+      <td class="text-center"><button class="btn btn-outline btn-sm" onclick="alert('ดูคู่ค้า ${v.name}')">👁️ ดู</button></td>
+    </tr>
+  `).join('');
+}
+
+function openVendorModal() {
+  if (!CURRENT_USER) return openLoginModal();
+  showModal('🏢 เพิ่มผู้ขาย / ผู้รับจ้างใหม่', `
+    <div class="form-grid">
+      <div class="form-group" style="grid-column: 1 / -1;"><label>ชื่อบริษัท / ร้านค้า <span style="color:red">*</span></label><input id="m-vnd-name" class="form-control" placeholder="เช่น บริษัท นครนายกไอที ซัพพลาย จำกัด"></div>
+      <div class="form-group"><label>เลขประจำตัวผู้เสียภาษี 13 หลัก</label><input id="m-vnd-tax" class="form-control" maxlength="13" value="026556700${DB.vendors.length + 10}"></div>
+      <div class="form-group"><label>ชื่อผู้ติดต่อ</label><input id="m-vnd-contact" class="form-control" value="นายสมชาย ผู้จัดการ"></div>
+      <div class="form-group"><label>เบอร์โทรศัพท์</label><input id="m-vnd-phone" class="form-control" value="037-311999"></div>
+    </div>
+  `, async () => {
+    const name = document.getElementById('m-vnd-name').value.trim();
+    if (!name) return alert('กรุณากรอกชื่อบริษัท/ร้าน');
+    const newVnd = {
+      id: 'VND-' + Date.now(), code: 'V-00' + (DB.vendors.length + 1), name: name,
+      taxNo: document.getElementById('m-vnd-tax').value, contact: document.getElementById('m-vnd-contact').value, phone: document.getElementById('m-vnd-phone').value
+    };
+    DB.vendors.push(newVnd);
+    closeGenericModal();
+    renderVendors();
+    showToast('✅ เพิ่มข้อมูลคู่ค้าเรียบร้อยแล้ว!', 'success');
+  });
+}
+
+function renderRepairs() {
+  const tbody = document.getElementById('repairs-tbody');
+  const list = DB.repairLog || [];
+  if (!list.length) {
+    tbody.innerHTML = `<tr><td colspan="7" class="text-center" style="color:var(--slate-400)">ยังไม่มีข้อมูลประวัติการซ่อม (กดปุ่ม "🎲 สร้างข้อมูลตัวอย่าง" เพื่อทดลอง)</td></tr>`;
+    return;
+  }
+  tbody.innerHTML = list.map(r => `
+    <tr>
+      <td>${r.reportDate || '-'}</td>
+      <td><strong>${r.equipName}</strong></td>
+      <td>${r.problem || '-'}</td>
+      <td>${r.repairBy || '-'}</td>
+      <td class="text-right font-mono"><strong>${formatBaht(r.cost)}</strong></td>
+      <td class="text-center"><span class="badge badge-emerald">${r.status || 'ซ่อมเสร็จสิ้น'}</span></td>
+      <td class="text-center"><button class="btn btn-outline btn-sm" onclick="alert('ดูรายการแจ้งซ่อม')">👁️ ดู</button></td>
+    </tr>
+  `).join('');
+}
+
+function openRepairModal() {
+  if (!CURRENT_USER) return openLoginModal();
+  showModal('🔧 แจ้งซ่อมครุภัณฑ์', `
+    <div class="form-grid">
+      <div class="form-group" style="grid-column: 1 / -1;"><label>รายการครุภัณฑ์ที่ต้องการซ่อม <span style="color:red">*</span></label><input id="m-rep-name" class="form-control" placeholder="เช่น เครื่องปรับอากาศ 24000 BTU"></div>
+      <div class="form-group" style="grid-column: 1 / -1;"><label>อาการ / ปัญหาที่พบ</label><textarea id="m-rep-prob" class="form-control" placeholder="ระบุอาการชำรุด..."></textarea></div>
+      <div class="form-group"><label>ประมาณการค่าซ่อม (บาท)</label><input id="m-rep-cost" type="number" class="form-control" value="1200"></div>
+    </div>
+  `, async () => {
+    const name = document.getElementById('m-rep-name').value.trim();
+    if (!name) return alert('กรุณากรอกรายการครุภัณฑ์');
+    const newRep = {
+      id: 'REP-' + Date.now(), reportDate: new Date().toISOString().split('T')[0], equipName: name,
+      problem: document.getElementById('m-rep-prob').value, repairBy: 'ช่างผู้เชี่ยวชาญ', cost: parseFloat(document.getElementById('m-rep-cost').value || 0), status: 'แจ้งซ่อมแล้ว'
+    };
+    DB.repairLog.push(newRep);
+    closeGenericModal();
+    renderRepairs();
+    showToast('✅ บันทึกการแจ้งซ่อมเรียบร้อยแล้ว!', 'success');
+  });
 }
 
 function printDocProcMemo() {
@@ -1362,66 +1749,6 @@ function printDocAuditReport() {
       <p>(${d.director || 'นายแพทย์สุวรรณ เพ็ชรรุ่ง'})</p>
       <p>${d.directorPos || 'นายแพทย์สาธารณสุขจังหวัดนครนายก'}</p>
     </div>
-  `;
-  window.print();
-}
-
-function printDocBorrow() {
-  const d = DB.settings;
-  const printArea = document.getElementById('print-preview-area');
-  printArea.innerHTML = `
-    <div style="text-align:center; margin-bottom:16pt">
-      <h3>แบบขอความยินยอม / ยืมครุภัณฑ์</h3>
-      <p>${d.hospName}</p>
-    </div>
-    <p>ข้าพเจ้าขออนุมัติยืมครุภัณฑ์เพื่อใช้ในกิจกรรมส่วนราชการของ ${d.hospName} โดยสัญญาว่าจะดูแลรักษาอย่างดีและส่งคืนเมื่อเสร็จสิ้นภารกิจ</p>
-    <div style="margin-top:30pt; display:flex; justify-content:space-between">
-      <div style="text-align:center; width:45%"><p>ลงชื่อ.........................................</p><p>ผู้ยืม</p></div>
-      <div style="text-align:center; width:45%"><p>ลงชื่อ.........................................</p><p>ผู้อนุมัติ (${d.director})</p></div>
-    </div>
-  `;
-  window.print();
-}
-
-function printDocMoveEquip() {
-  const d = DB.settings;
-  const printArea = document.getElementById('print-preview-area');
-  printArea.innerHTML = `
-    <div style="text-align:center; margin-bottom:16pt">
-      <h3>แบบขอเคลื่อนย้าย / ส่งคืนครุภัณฑ์</h3>
-      <p>${d.hospName}</p>
-    </div>
-    <p>เรื่อง ขอเคลื่อนย้ายครุภัณฑ์ภายในหน่วยงานสสจ.นครนายก</p>
-    <div style="margin-top:30pt; text-align:right">
-      <p>ลงชื่อ........................................................</p>
-      <p>(${d.officer || 'เจ้าหน้าที่พัสดุ'})</p>
-    </div>
-  `;
-  window.print();
-}
-
-function printDocVendorsList() {
-  const list = DB.vendors || [];
-  const printArea = document.getElementById('print-preview-area');
-  printArea.innerHTML = `
-    <h3 style="text-align:center">ทะเบียนผู้ขาย/ผู้รับจ้าง สสจ.นครนายก</h3>
-    <table style="width:100%; border-collapse:collapse; margin-top:12pt; border:1px solid #000">
-      <thead><tr style="background:#eee"><th style="border:1px solid #000">รหัส</th><th style="border:1px solid #000">ชื่อบริษัท</th><th style="border:1px solid #000">เลขผู้เสียภาษี</th><th style="border:1px solid #000">โทรศัพท์</th></tr></thead>
-      <tbody>${list.map(v=>`<tr><td style="border:1px solid #000; padding:4pt">${v.code}</td><td style="border:1px solid #000; padding:4pt">${v.name}</td><td style="border:1px solid #000; padding:4pt">${v.taxNo||'-'}</td><td style="border:1px solid #000; padding:4pt">${v.phone||'-'}</td></tr>`).join('')}</tbody>
-    </table>
-  `;
-  window.print();
-}
-
-function printDocRepairsList() {
-  const list = DB.repairLog || [];
-  const printArea = document.getElementById('print-preview-area');
-  printArea.innerHTML = `
-    <h3 style="text-align:center">รายงานประวัติการซ่อมบำรุงครุภัณฑ์ สสจ.นครนายก</h3>
-    <table style="width:100%; border-collapse:collapse; margin-top:12pt; border:1px solid #000">
-      <thead><tr style="background:#eee"><th style="border:1px solid #000">วันที่</th><th style="border:1px solid #000">ครุภัณฑ์</th><th style="border:1px solid #000">อาการ</th><th style="border:1px solid #000">ค่าซ่อม (บาท)</th></tr></thead>
-      <tbody>${list.map(r=>`<tr><td style="border:1px solid #000; padding:4pt">${r.reportDate}</td><td style="border:1px solid #000; padding:4pt">${r.equipName}</td><td style="border:1px solid #000; padding:4pt">${r.problem}</td><td style="border:1px solid #000; padding:4pt; text-align:right">${formatBaht(r.cost)}</td></tr>`).join('')}</tbody>
-    </table>
   `;
   window.print();
 }

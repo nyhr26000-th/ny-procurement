@@ -1,0 +1,1459 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ระบบบริหารงานพัสดุ สาธารณสุข (MOPH Procurement Cloud)</title>
+<!-- Google Fonts: Sarabun & Prompt -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Prompt:wght@400;500;600;700&family=Sarabun:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+<style>
+/* ══════════════════════════════════════════════════════════════════════════
+   DESIGN SYSTEM & TOKENS — Minimal Executive Navy & Warm Gold
+══════════════════════════════════════════════════════════════════════════ */
+:root {
+  --navy-950: #060d1f;
+  --navy-900: #0a1628;
+  --navy-800: #0f2240;
+  --navy-700: #163058;
+  --navy-600: #1e4080;
+  --navy-500: #2656a8;
+  --navy-50:  #f0f4fc;
+  
+  --gold-500: #d4960a;
+  --gold-400: #e8a90f;
+  --gold-100: #fef8e1;
+  
+  --slate-900: #0f172a;
+  --slate-700: #334155;
+  --slate-500: #64748b;
+  --slate-400: #94a3b8;
+  --slate-200: #e2e8f0;
+  --slate-100: #f1f5f9;
+  --slate-50:  #f8fafc;
+
+  --bg: #f4f7fb;
+  --surface: #ffffff;
+  --surface-hover: #f8fafc;
+  --border: #e2e8f0;
+  --border-dark: #cbd5e1;
+
+  --text-main: #0f172a;
+  --text-muted: #64748b;
+  --text-white: #ffffff;
+
+  --green-600: #059669;
+  --green-100: #d1fae5;
+  --red-600: #dc2626;
+  --red-100: #fee2e2;
+  --amber-600: #d97706;
+  --amber-100: #fef3c7;
+  --blue-600: #2563eb;
+  --blue-100: #dbeafe;
+
+  --r-sm: 6px;
+  --r-md: 10px;
+  --r-lg: 16px;
+  --r-xl: 24px;
+
+  --shadow-sm: 0 1px 3px rgba(15,23,42,0.06), 0 1px 2px rgba(15,23,42,0.04);
+  --shadow-md: 0 4px 12px rgba(15,23,42,0.08);
+  --shadow-lg: 0 10px 30px rgba(15,23,42,0.12);
+  --shadow-xl: 0 20px 50px rgba(6,13,31,0.25);
+
+  --font-body: 'Sarabun', -apple-system, sans-serif;
+  --font-heading: 'Prompt', -apple-system, sans-serif;
+
+  --transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  font-family: var(--font-body);
+  background-color: var(--bg);
+  color: var(--text-main);
+  font-size: 14.5px;
+  line-height: 1.6;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+/* ══════════════════════════════════════════════════════════════════════════
+   HEADER & TOP NAVBAR
+══════════════════════════════════════════════════════════════════════════ */
+.header {
+  background: var(--navy-900);
+  color: var(--text-white);
+  padding: 0 24px;
+  height: 64px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  box-shadow: var(--shadow-md);
+  position: sticky;
+  top: 0;
+  z-index: 100;
+}
+
+.brand-area {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.brand-logo {
+  width: 38px;
+  height: 38px;
+  background: linear-gradient(135deg, var(--gold-400), var(--gold-500));
+  border-radius: var(--r-md);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--navy-950);
+  box-shadow: 0 2px 10px rgba(212,150,10,0.3);
+}
+
+.brand-title {
+  font-family: var(--font-heading);
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: 0.2px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.brand-sub {
+  font-size: 12px;
+  color: var(--slate-400);
+  font-weight: 400;
+}
+
+.top-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.cloud-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 12px;
+  background: rgba(255,255,255,0.08);
+  border: 1px solid rgba(255,255,255,0.12);
+  border-radius: 20px;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.status-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--green-600);
+  box-shadow: 0 0 8px var(--green-600);
+}
+
+.status-dot.local {
+  background: var(--amber-600);
+  box-shadow: 0 0 8px var(--amber-600);
+}
+
+/* ══════════════════════════════════════════════════════════════════════════
+   NAVIGATION BAR & MAIN CONTAINER
+══════════════════════════════════════════════════════════════════════════ */
+.main-wrapper {
+  display: flex;
+  flex: 1;
+  overflow: hidden;
+}
+
+.sidebar {
+  width: 250px;
+  background: var(--surface);
+  border-right: 1px solid var(--border);
+  padding: 16px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+.nav-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  border-radius: var(--r-md);
+  color: var(--slate-700);
+  font-weight: 500;
+  font-size: 13.5px;
+  cursor: pointer;
+  transition: var(--transition);
+  user-select: none;
+}
+
+.nav-item:hover {
+  background: var(--navy-50);
+  color: var(--navy-700);
+}
+
+.nav-item.active {
+  background: var(--navy-700);
+  color: var(--text-white);
+  font-weight: 600;
+  box-shadow: var(--shadow-sm);
+}
+
+.nav-item .icon {
+  font-size: 16px;
+  width: 20px;
+  text-align: center;
+}
+
+.content-area {
+  flex: 1;
+  padding: 24px;
+  overflow-y: auto;
+  max-width: 1400px;
+  margin: 0 auto;
+  width: 100%;
+}
+
+.page { display: none; }
+.page.active { display: block; animation: fadeIn 0.25s ease-out; }
+
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* ══════════════════════════════════════════════════════════════════════════
+   UI COMPONENTS & CARDS
+══════════════════════════════════════════════════════════════════════════ */
+.page-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 20px;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.page-title {
+  font-family: var(--font-heading);
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--navy-900);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r-lg);
+  box-shadow: var(--shadow-sm);
+  padding: 20px;
+  margin-bottom: 20px;
+}
+
+.card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-bottom: 14px;
+  margin-bottom: 16px;
+  border-bottom: 1px solid var(--slate-100);
+}
+
+.card-title {
+  font-family: var(--font-heading);
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--navy-800);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* STAT CARDS GRID */
+.stat-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 16px;
+  margin-bottom: 24px;
+}
+
+.stat-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  padding: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  box-shadow: var(--shadow-sm);
+  position: relative;
+  overflow: hidden;
+}
+
+.stat-card::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 3px;
+  background: var(--navy-600);
+}
+
+.stat-card.gold::before { background: var(--gold-500); }
+.stat-card.green::before { background: var(--green-600); }
+.stat-card.amber::before { background: var(--amber-600); }
+.stat-card.red::before { background: var(--red-600); }
+
+.stat-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: var(--slate-500);
+  font-size: 12.5px;
+  font-weight: 500;
+}
+
+.stat-icon {
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  background: var(--slate-100);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 16px;
+}
+
+.stat-val {
+  font-family: var(--font-heading);
+  font-size: 24px;
+  font-weight: 700;
+  color: var(--navy-900);
+}
+
+.stat-sub {
+  font-size: 11.5px;
+  color: var(--slate-500);
+}
+
+/* ══════════════════════════════════════════════════════════════════════════
+   TABLES
+══════════════════════════════════════════════════════════════════════════ */
+.table-responsive {
+  width: 100%;
+  overflow-x: auto;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13.5px;
+}
+
+th {
+  background: var(--slate-50);
+  color: var(--slate-700);
+  font-weight: 600;
+  text-align: left;
+  padding: 12px 14px;
+  border-bottom: 2px solid var(--border);
+  white-space: nowrap;
+  font-size: 12.5px;
+  text-transform: uppercase;
+  letter-spacing: 0.3px;
+}
+
+td {
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--slate-100);
+  vertical-align: middle;
+  color: var(--slate-900);
+}
+
+tr:hover td {
+  background-color: var(--slate-50);
+}
+
+.text-center { text-align: center; }
+.text-right { text-align: right; }
+.font-mono { font-family: monospace; font-size: 13px; }
+
+/* ══════════════════════════════════════════════════════════════════════════
+   BADGES & BUTTONS
+══════════════════════════════════════════════════════════════════════════ */
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 10px;
+  border-radius: 12px;
+  font-size: 11.5px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.badge-green { background: var(--green-100); color: var(--green-600); }
+.badge-red { background: var(--red-100); color: var(--red-600); }
+.badge-amber { background: var(--amber-100); color: var(--amber-600); }
+.badge-blue { background: var(--blue-100); color: var(--blue-600); }
+.badge-gray { background: var(--slate-200); color: var(--slate-700); }
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 16px;
+  border-radius: var(--r-md);
+  font-family: var(--font-body);
+  font-size: 13.5px;
+  font-weight: 600;
+  border: none;
+  cursor: pointer;
+  transition: var(--transition);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.btn-primary {
+  background: var(--navy-700);
+  color: var(--text-white);
+  box-shadow: var(--shadow-sm);
+}
+
+.btn-primary:hover {
+  background: var(--navy-600);
+  box-shadow: var(--shadow-md);
+}
+
+.btn-gold {
+  background: linear-gradient(135deg, var(--gold-400), var(--gold-500));
+  color: var(--navy-950);
+  box-shadow: var(--shadow-sm);
+}
+
+.btn-gold:hover {
+  box-shadow: var(--shadow-md);
+}
+
+.btn-outline {
+  background: var(--surface);
+  color: var(--slate-700);
+  border: 1px solid var(--border);
+}
+
+.btn-outline:hover {
+  background: var(--slate-50);
+  border-color: var(--slate-400);
+}
+
+.btn-danger {
+  background: var(--red-600);
+  color: var(--text-white);
+}
+
+.btn-sm {
+  padding: 4px 10px;
+  font-size: 12px;
+  border-radius: var(--r-sm);
+}
+
+/* ══════════════════════════════════════════════════════════════════════════
+   FORMS & INPUTS
+══════════════════════════════════════════════════════════════════════════ */
+.form-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 16px;
+}
+
+.form-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.form-group label {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--slate-700);
+  text-transform: uppercase;
+  letter-spacing: 0.3px;
+}
+
+.form-control {
+  padding: 9px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  font-family: var(--font-body);
+  font-size: 14px;
+  color: var(--slate-900);
+  background: var(--surface);
+  outline: none;
+  transition: var(--transition);
+}
+
+.form-control:focus {
+  border-color: var(--navy-600);
+  box-shadow: 0 0 0 3px rgba(30,64,128,0.1);
+}
+
+/* ══════════════════════════════════════════════════════════════════════════
+   MODAL DIALOGS
+══════════════════════════════════════════════════════════════════════════ */
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(6,13,31,0.6);
+  backdrop-filter: blur(4px);
+  z-index: 1000;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+
+.modal-overlay.active { display: flex; }
+
+.modal-box {
+  background: var(--surface);
+  border-radius: var(--r-xl);
+  width: 100%;
+  max-width: 680px;
+  max-height: 90vh;
+  display: flex;
+  flex-direction: column;
+  box-shadow: var(--shadow-xl);
+  overflow: hidden;
+  animation: modalSlide 0.2s ease-out;
+}
+
+.modal-box.lg { max-width: 900px; }
+
+@keyframes modalSlide {
+  from { opacity: 0; transform: scale(0.96) translateY(-10px); }
+  to { opacity: 1; transform: scale(1) translateY(0); }
+}
+
+.modal-header {
+  padding: 18px 24px;
+  background: var(--navy-900);
+  color: var(--text-white);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.modal-title {
+  font-family: var(--font-heading);
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.modal-close {
+  background: transparent;
+  border: none;
+  color: var(--slate-400);
+  font-size: 20px;
+  cursor: pointer;
+}
+
+.modal-close:hover { color: var(--text-white); }
+
+.modal-body {
+  padding: 24px;
+  overflow-y: auto;
+  flex: 1;
+}
+
+.modal-footer {
+  padding: 16px 24px;
+  background: var(--slate-50);
+  border-top: 1px solid var(--border);
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+/* ══════════════════════════════════════════════════════════════════════════
+   PRINTABLE DOCUMENT SHEET (A4 Standard)
+══════════════════════════════════════════════════════════════════════════ */
+#print-preview-area {
+  display: none;
+  background: #ffffff;
+  color: #000000;
+  padding: 2.5cm 2cm;
+  max-width: 21cm;
+  margin: 0 auto;
+  font-family: 'Sarabun', serif;
+  font-size: 14pt;
+  line-height: 1.6;
+}
+
+@media print {
+  body * { visibility: hidden; }
+  #print-preview-area, #print-preview-area * { visibility: visible; }
+  #print-preview-area { display: block !important; position: absolute; left: 0; top: 0; width: 100%; }
+}
+</style>
+</head>
+<body>
+
+<!-- TOP HEADER -->
+<header class="header">
+  <div class="brand-area">
+    <div class="brand-logo">📦</div>
+    <div>
+      <div class="brand-title">
+        ระบบบริหารงานพัสดุ สาธารณสุข
+        <span class="badge badge-amber" style="font-size:10px;">v2.0 Cloud</span>
+      </div>
+      <div class="brand-sub" id="hosp-name-display">โรงพยาบาลส่งเสริมสุขภาพตำบลบ้านหนองแคน</div>
+    </div>
+  </div>
+  
+  <div class="top-actions">
+    <div class="cloud-status">
+      <div class="status-dot" id="status-dot"></div>
+      <span id="cloud-status-text">กำลังเชื่อมต่อ Cloud API...</span>
+    </div>
+    <button class="btn btn-gold btn-sm" onclick="showSettingsModal()">⚙️ ตั้งค่าระบบ Cloud</button>
+  </div>
+</header>
+
+<!-- MAIN WRAPPER -->
+<div class="main-wrapper">
+  
+  <!-- SIDEBAR NAVIGATION -->
+  <nav class="sidebar">
+    <div class="nav-item active" onclick="switchTab('dashboard')"><span class="icon">📊</span> แผงควบคุม (Dashboard)</div>
+    <div class="nav-item" onclick="switchTab('plans')"><span class="icon">📝</span> แผนจัดซื้อจัดจ้าง (ม.11)</div>
+    <div class="nav-item" onclick="switchTab('procs')"><span class="icon">🛒</span> ขอซื้อ/ขอจ้าง (e-GP)</div>
+    <div class="nav-item" onclick="switchTab('contracts')"><span class="icon">📜</span> สัญญา & หลักประกัน</div>
+    <div class="nav-item" onclick="switchTab('equip')"><span class="icon">🖥️</span> ครุภัณฑ์ & ค่าเสื่อมราคา</div>
+    <div class="nav-item" onclick="switchTab('mats')"><span class="icon">📦</span> คลังวัสดุ & เบิกจ่าย</div>
+    <div class="nav-item" onclick="switchTab('vendors')"><span class="icon">🏢</span> ทะเบียนผู้ขาย/ผู้รับจ้าง</div>
+    <div class="nav-item" onclick="switchTab('repairs')"><span class="icon">🔧</span> ประวัติการซ่อมบำรุง</div>
+    <div class="nav-item" onclick="switchTab('docs')"><span class="icon">📄</span> ออกเอกสารราชการ</div>
+    <div class="nav-item" onclick="switchTab('settings')"><span class="icon">⚙️</span> ตั้งค่า & Database</div>
+  </nav>
+
+  <!-- CONTENT PAGES AREA -->
+  <main class="content-area">
+    
+    <!-- 1. DASHBOARD PAGE -->
+    <section id="page-dashboard" class="page active">
+      <div class="page-header">
+        <h1 class="page-title">📊 ภาพรวมระบบบริหารงานพัสดุ</h1>
+        <div class="btn-group">
+          <button class="btn btn-outline" onclick="loadAllDataFromCloud()">🔄 รีเฟรชข้อมูล</button>
+          <button class="btn btn-primary" onclick="switchTab('procs')">➕ สร้างรายการจัดซื้อ</button>
+        </div>
+      </div>
+
+      <div class="stat-grid">
+        <div class="stat-card gold">
+          <div class="stat-head"><span>งบประมาณจัดซื้อรวม</span><div class="stat-icon">💰</div></div>
+          <div class="stat-val" id="stat-total-budget">0.00</div>
+          <div class="stat-sub">บาท (ปีงบประมาณ พ.ศ. <span class="fy-year">2568</span>)</div>
+        </div>
+        <div class="stat-card green">
+          <div class="stat-head"><span>ครุภัณฑ์ในครอบครอง</span><div class="stat-icon">🖥️</div></div>
+          <div class="stat-val" id="stat-equip-count">0</div>
+          <div class="stat-sub">รายการ (สภาพดีใช้งานได้)</div>
+        </div>
+        <div class="stat-card amber">
+          <div class="stat-head"><span>วัสดุใกล้หมดคลัง</span><div class="stat-icon">⚠️</div></div>
+          <div class="stat-val" id="stat-low-stock-count">0</div>
+          <div class="stat-sub">รายการ (ต่ำกว่า Min Stock)</div>
+        </div>
+        <div class="stat-card red">
+          <div class="stat-head"><span>หัก ณ ที่จ่ายรวม (WHT)</span><div class="stat-icon">🧾</div></div>
+          <div class="stat-val" id="stat-total-wht">0.00</div>
+          <div class="stat-sub">บาท (ภาษีหัก ณ ที่จ่าย 1%)</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <h2 class="card-title">🛒 รายการจัดซื้อจัดจ้างล่าสุด</h2>
+          <button class="btn btn-outline btn-sm" onclick="switchTab('procs')">ดูทั้งหมด</button>
+        </div>
+        <div class="table-responsive">
+          <table>
+            <thead>
+              <tr>
+                <th>เลขที่เอกสาร</th>
+                <th>รายการ</th>
+                <th>วิธีจัดซื้อ</th>
+                <th>เลข e-GP (ม.23)</th>
+                <th class="text-right">วงเงิน (บาท)</th>
+                <th class="text-center">สถานะ</th>
+              </tr>
+            </thead>
+            <tbody id="recent-procs-tbody">
+              <tr><td colspan="6" class="text-center" style="color:var(--slate-500)">กำลังโหลดข้อมูล...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. PLANS PAGE (ม.11) -->
+    <section id="page-plans" class="page">
+      <div class="page-header">
+        <h1 class="page-title">📝 แผนการจัดซื้อจัดจ้าง (พ.ร.บ. 2560 ม.11)</h1>
+        <button class="btn btn-gold" onclick="openPlanModal()">➕ เพิ่มแผนจัดซื้อจัดจ้าง</button>
+      </div>
+
+      <div class="card">
+        <div class="table-responsive">
+          <table>
+            <thead>
+              <tr>
+                <th>รหัสแผน</th>
+                <th>ชื่อรายการ</th>
+                <th>หมวดหมู่</th>
+                <th class="text-center">จำนวน</th>
+                <th class="text-right">งบประมาณ (บาท)</th>
+                <th>แหล่งเงิน</th>
+                <th>วิธีจัดซื้อ</th>
+                <th class="text-center">สถานะ</th>
+                <th class="text-center">จัดการ</th>
+              </tr>
+            </thead>
+            <tbody id="plans-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. PROCUREMENTS PAGE (ม.23 e-GP) -->
+    <section id="page-procs" class="page">
+      <div class="page-header">
+        <h1 class="page-title">🛒 รายการคำขอจัดซื้อ/จัดจ้าง (ม.23 e-GP)</h1>
+        <button class="btn btn-primary" onclick="openProcModal()">➕ สร้างคำขอจัดซื้อ/จัดจ้างใหม่</button>
+      </div>
+
+      <div class="card">
+        <div class="table-responsive">
+          <table>
+            <thead>
+              <tr>
+                <th>เลขที่หนังสือ</th>
+                <th>วันที่</th>
+                <th>รายการจัดซื้อ/จ้าง</th>
+                <th>ผู้ขาย/ผู้รับจ้าง</th>
+                <th>เลข e-GP (ม.23)</th>
+                <th class="text-right">วงเงิน (บาท)</th>
+                <th class="text-right">WHT 1%</th>
+                <th class="text-center">สถานะ</th>
+                <th class="text-center">จัดการ</th>
+              </tr>
+            </thead>
+            <tbody id="procs-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. CONTRACTS PAGE -->
+    <section id="page-contracts" class="page">
+      <div class="page-header">
+        <h1 class="page-title">📜 สัญญา และหลักประกันสัญญา</h1>
+        <button class="btn btn-gold" onclick="openContractModal()">➕ บันทึกสัญญาใหม่</button>
+      </div>
+
+      <div class="card">
+        <div class="table-responsive">
+          <table>
+            <thead>
+              <tr>
+                <th>เลขที่สัญญา</th>
+                <th>ผู้ขาย/ผู้รับจ้าง</th>
+                <th class="text-right">วงเงินสัญญา</th>
+                <th>วันที่เริ่ม - สิ้นสุด</th>
+                <th class="text-right">หลักประกัน (5%)</th>
+                <th>ประเภทหลักประกัน</th>
+                <th class="text-center">สถานะ</th>
+              </tr>
+            </thead>
+            <tbody id="contracts-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5. EQUIPMENT PAGE -->
+    <section id="page-equip" class="page">
+      <div class="page-header">
+        <h1 class="page-title">🖥️ ทะเบียนครุภัณฑ์ & คำนวณค่าเสื่อมราคา</h1>
+        <button class="btn btn-primary" onclick="openEquipModal()">➕ ลงทะเบียนครุภัณฑ์</button>
+      </div>
+
+      <div class="card">
+        <div class="table-responsive">
+          <table>
+            <thead>
+              <tr>
+                <th>รหัสครุภัณฑ์</th>
+                <th>ชื่อครุภัณฑ์</th>
+                <th>ยี่ห้อ / รุ่น</th>
+                <th>สถานที่ตั้ง</th>
+                <th>วันที่รับ</th>
+                <th class="text-right">ราคาทุน (บาท)</th>
+                <th class="text-right">ค่าเสื่อมสะสม</th>
+                <th class="text-right">มูลค่าสุทธิ</th>
+                <th class="text-center">สภาพ</th>
+                <th class="text-center">รูปภาพ</th>
+              </tr>
+            </thead>
+            <tbody id="equip-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- 6. MATERIALS PAGE -->
+    <section id="page-mats" class="page">
+      <div class="page-header">
+        <h1 class="page-title">📦 ทะเบียนวัสดุ & คลังพัสดุ</h1>
+        <div class="btn-group">
+          <button class="btn btn-gold" onclick="openReqModal()">📥 เบิกจ่ายวัสดุออนไลน์</button>
+          <button class="btn btn-primary" onclick="openMatModal()">➕ เพิ่มวัสดุใหม่</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="table-responsive">
+          <table>
+            <thead>
+              <tr>
+                <th>รหัสวัสดุ</th>
+                <th>ชื่อวัสดุ</th>
+                <th>หมวดหมู่</th>
+                <th class="text-center">คงเหลือ</th>
+                <th class="text-center">Min Stock</th>
+                <th class="text-right">ราคา/หน่วย</th>
+                <th class="text-right">มูลค่ารวม (บาท)</th>
+                <th class="text-center">สถานะสต็อก</th>
+              </tr>
+            </thead>
+            <tbody id="mats-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- 7. VENDORS PAGE -->
+    <section id="page-vendors" class="page">
+      <div class="page-header">
+        <h1 class="page-title">🏢 ทะเบียนผู้ขาย / ผู้รับจ้าง</h1>
+        <button class="btn btn-primary" onclick="openVendorModal()">➕ เพิ่มผู้ขาย/ผู้รับจ้าง</button>
+      </div>
+
+      <div class="card">
+        <div class="table-responsive">
+          <table>
+            <thead>
+              <tr>
+                <th>รหัส</th>
+                <th>ชื่อบริษัท/ร้าน</th>
+                <th>เลขผู้เสียภาษี (13 หลัก)</th>
+                <th>ผู้ติดต่อ</th>
+                <th>โทรศัพท์</th>
+                <th>ธนาคาร/เลขบัญชี</th>
+                <th class="text-center">สถานะ</th>
+              </tr>
+            </thead>
+            <tbody id="vendors-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- 8. REPAIRS PAGE -->
+    <section id="page-repairs" class="page">
+      <div class="page-header">
+        <h1 class="page-title">🔧 ประวัติการซ่อมบำรุงครุภัณฑ์</h1>
+        <button class="btn btn-gold" onclick="openRepairModal()">➕ แจ้งซ่อมครุภัณฑ์</button>
+      </div>
+
+      <div class="card">
+        <div class="table-responsive">
+          <table>
+            <thead>
+              <tr>
+                <th>วันที่แจ้ง</th>
+                <th>รายการครุภัณฑ์</th>
+                <th>อาการ/ปัญหา</th>
+                <th>ผู้ซ่อม</th>
+                <th class="text-right">ค่าใช้จ่าย (บาท)</th>
+                <th class="text-center">สถานะ</th>
+              </tr>
+            </thead>
+            <tbody id="repairs-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- 9. OFFICIAL DOCUMENTS GENERATOR PAGE -->
+    <section id="page-docs" class="page">
+      <div class="page-header">
+        <h1 class="page-title">📄 ออกเอกสารราชการอัตโนมัติ (พร้อมตราครุฑ)</h1>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <h2 class="card-title">เลือกแบบฟอร์มเอกสารที่ต้องการสร้าง</h2>
+        </div>
+        <div class="form-grid" style="grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));">
+          <div style="border:1px solid var(--border); padding:16px; border-radius:var(--r-md); background:var(--slate-50)">
+            <h3>📌 บันทึกข้อความ ขอซื้อ/ขอจ้าง</h3>
+            <p style="font-size:12.5px; color:var(--slate-500); margin:8px 0 14px 0">พิมพ์บันทึกข้อความรายงานขอซื้อ/ขอจ้าง เสนอผู้อำนวยการอนุมัติ (ตราครุฑ 1.5 ซม.)</p>
+            <button class="btn btn-primary btn-sm" onclick="printDocProcMemo()">🖨️ สร้างบันทึกข้อความ</button>
+          </div>
+          
+          <div style="border:1px solid var(--border); padding:16px; border-radius:var(--r-md); background:var(--slate-50)">
+            <h3>📋 รายงานผลการจัดซื้อจัดจ้าง (สตง.)</h3>
+            <p style="font-size:12.5px; color:var(--slate-500); margin:8px 0 14px 0">รายงานตรวจสอบความพร้อมสำหรับการตรวจสอบของ สตง. (ตราครุฑ 3 ซม.)</p>
+            <button class="btn btn-gold btn-sm" onclick="printDocAuditReport()">🖨️ สร้างรายงาน สตง.</button>
+          </div>
+
+          <div style="border:1px solid var(--border); padding:16px; border-radius:var(--r-md); background:var(--slate-50)">
+            <h3>📦 แบบฟอร์มยืมครุภัณฑ์</h3>
+            <p style="font-size:12.5px; color:var(--slate-500); margin:8px 0 14px 0">แบบยืมครุภัณฑ์สำหรับเจ้าหน้าที่/หน่วยงานภายนอก (พร้อมผู้ลงนาม)</p>
+            <button class="btn btn-outline btn-sm" onclick="printDocBorrow()">🖨️ สร้างใบยืมครุภัณฑ์</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 10. SETTINGS & CLOUD DB PAGE -->
+    <section id="page-settings" class="page">
+      <div class="page-header">
+        <h1 class="page-title">⚙️ ตั้งค่าระบบ & เชื่อมต่อ Cloud Database</h1>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <h2 class="card-title">🌐 Google Apps Script Web App Endpoint</h2>
+        </div>
+        <div class="form-group mb-4">
+          <label>URL ของ Google Apps Script Web App (API Endpoint)</label>
+          <input type="text" id="setting-gas-url" class="form-control" placeholder="https://script.google.com/macros/s/.../exec">
+          <small style="color:var(--slate-500); margin-top:4px">นำ Web App URL ที่ได้จากการ Deploy Code.gs ใน Google Sheet มาวางที่นี่เพื่อเชื่อมต่อฐานข้อมูลบน Cloud</small>
+        </div>
+        <div class="btn-group">
+          <button class="btn btn-primary" onclick="saveGasUrlSetting()">💾 บันทึก URL</button>
+          <button class="btn btn-gold" onclick="runRemoteSetupDatabase()">⚡ กดติดตั้งฐานข้อมูล Google Sheet (setupDatabase)</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <h2 class="card-title">🏥 โปรไฟล์หน่วยงาน และ ผู้ลงนาม</h2>
+        </div>
+        <div class="form-grid">
+          <div class="form-group">
+            <label>ชื่อหน่วยงาน / โรงพยาบาล</label>
+            <input type="text" id="setting-hosp-name" class="form-control" value="โรงพยาบาลส่งเสริมสุขภาพตำบลบ้านหนองแคน">
+          </div>
+          <div class="form-group">
+            <label>หน่วยงานต้นสังกัด</label>
+            <input type="text" id="setting-sub-org" class="form-control" value="สำนักงานสาธารณสุขอำเภอเมือง">
+          </div>
+          <div class="form-group">
+            <label>ปีงบประมาณ (พ.ศ.)</label>
+            <input type="text" id="setting-fy-year" class="form-control" value="2568">
+          </div>
+          <div class="form-group">
+            <label>ชื่อเจ้าหน้าที่พัสดุ</label>
+            <input type="text" id="setting-officer-name" class="form-control" value="นายสมชาย ใจดี">
+          </div>
+          <div class="form-group">
+            <label>ชื่อผู้อำนวยการหน่วยงาน</label>
+            <input type="text" id="setting-director-name" class="form-control" value="นพ.วิชัย ปัญญาดี">
+          </div>
+        </div>
+        <div style="margin-top:16px">
+          <button class="btn btn-primary" onclick="saveAgencySettings()">💾 บันทึกโปรไฟล์หน่วยงาน</button>
+        </div>
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<!-- PRINTABLE AREA (HIDDEN BY DEFAULT) -->
+<div id="print-preview-area"></div>
+
+<!-- MODAL CONTAINER FOR DYNAMIC FORMS -->
+<div class="modal-overlay" id="generic-modal">
+  <div class="modal-box" id="generic-modal-box">
+    <div class="modal-header">
+      <h3 class="modal-title" id="modal-title-text">ฟอร์มบันทึกข้อมูล</h3>
+      <button class="modal-close" onclick="closeGenericModal()">×</button>
+    </div>
+    <div class="modal-body" id="modal-body-content"></div>
+    <div class="modal-footer" id="modal-footer-content">
+      <button class="btn btn-outline" onclick="closeGenericModal()">ยกเลิก</button>
+      <button class="btn btn-primary" id="modal-save-btn">💾 บันทึก</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ══════════════════════════════════════════════════════════════════════════
+   CLIENT STATE & LOCAL FALLBACK DATABASE
+══════════════════════════════════════════════════════════════════════════ */
+let GAS_WEB_APP_URL = localStorage.getItem('MOPH_GAS_URL') || '';
+
+let DB = {
+  settings: {
+    hospName: 'โรงพยาบาลส่งเสริมสุขภาพตำบลบ้านหนองแคน',
+    subOrg: 'สำนักงานสาธารณสุขอำเภอเมือง',
+    year: '2568',
+    officer: 'นายสมชาย ใจดี',
+    director: 'นพ.วิชัย ปัญญาดี'
+  },
+  plans: [],
+  procs: [],
+  contracts: [],
+  equip: [],
+  mats: [],
+  reqs: [],
+  vendors: [],
+  repairLog: []
+};
+
+// Initialize Application
+document.addEventListener('DOMContentLoaded', () => {
+  document.getElementById('setting-gas-url').value = GAS_WEB_APP_URL;
+  loadAllDataFromCloud();
+});
+
+function switchTab(tabId) {
+  document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
+  document.querySelectorAll('.page').forEach(el => el.classList.remove('active'));
+
+  const targetNav = Array.from(document.querySelectorAll('.nav-item')).find(el => el.getAttribute('onclick')?.includes(tabId));
+  if (targetNav) targetNav.classList.add('active');
+
+  const page = document.getElementById('page-' + tabId);
+  if (page) page.classList.add('active');
+}
+
+/* ══════════════════════════════════════════════════════════════════════════
+   CLOUD API SYNC ENGINE
+══════════════════════════════════════════════════════════════════════════ */
+async function loadAllDataFromCloud() {
+  const statusDot = document.getElementById('status-dot');
+  const statusText = document.getElementById('cloud-status-text');
+
+  if (!GAS_WEB_APP_URL) {
+    statusDot.className = 'status-dot local';
+    statusText.textContent = 'Local Database (ยังไม่ได้ใส่ Web App URL)';
+    renderAllViews();
+    return;
+  }
+
+  statusText.textContent = 'กำลังโหลดข้อมูลจาก Google Sheet...';
+  try {
+    const res = await fetch(`${GAS_WEB_APP_URL}?action=getInitialData`);
+    const json = await res.json();
+    if (json.success && json.data) {
+      DB = json.data;
+      statusDot.className = 'status-dot';
+      statusText.textContent = 'เชื่อมต่อ Google Sheet บน Cloud สำเร็จ';
+    } else {
+      throw new Error(json.error || 'Failed to parse cloud data');
+    }
+  } catch (err) {
+    console.warn('Cloud API Warning:', err);
+    statusDot.className = 'status-dot local';
+    statusText.textContent = 'Local Fallback (ไม่สามารถดึงข้อมูล Cloud)';
+  }
+
+  renderAllViews();
+}
+
+/* ══════════════════════════════════════════════════════════════════════════
+   RENDER UI VIEWS
+══════════════════════════════════════════════════════════════════════════ */
+function renderAllViews() {
+  // Update Header & Settings
+  if (DB.settings) {
+    document.getElementById('hosp-name-display').textContent = DB.settings.hospName || 'หน่วยงานสาธารณสุข';
+  }
+
+  renderDashboard();
+  renderPlans();
+  renderProcurements();
+  renderContracts();
+  renderEquipment();
+  renderMaterials();
+  renderVendors();
+  renderRepairs();
+}
+
+function formatBaht(num) {
+  return (parseFloat(num) || 0).toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+
+function renderDashboard() {
+  const totalBudget = (DB.procs || []).reduce((sum, p) => sum + (parseFloat(p.budget) || 0), 0);
+  const totalWht = (DB.procs || []).reduce((sum, p) => sum + (parseFloat(p.wht) || 0), 0);
+  const equipCount = (DB.equip || []).filter(e => e.cond === 'ดี').length;
+  const lowStockCount = (DB.mats || []).filter(m => parseFloat(m.qty) <= parseFloat(m.minQty)).length;
+
+  document.getElementById('stat-total-budget').textContent = formatBaht(totalBudget);
+  document.getElementById('stat-total-wht').textContent = formatBaht(totalWht);
+  document.getElementById('stat-equip-count').textContent = equipCount;
+  document.getElementById('stat-low-stock-count').textContent = lowStockCount;
+
+  // Recent Procs Table
+  const tbody = document.getElementById('recent-procs-tbody');
+  const recent = (DB.procs || []).slice(0, 5);
+  if (recent.length === 0) {
+    tbody.innerHTML = `<tr><td colspan="6" class="text-center" style="color:var(--slate-500)">ยังไม่มีรายการจัดซื้อจัดจ้าง</td></tr>`;
+    return;
+  }
+  tbody.innerHTML = recent.map(p => `
+    <tr>
+      <td class="font-mono"><strong>${p.docNo || '-'}</strong></td>
+      <td>${p.name}</td>
+      <td>${p.method || '-'}</td>
+      <td class="font-mono">${p.egp || '<span class="badge badge-amber">ไม่มี (มาตรา 23)</span>'}</td>
+      <td class="text-right font-mono">${formatBaht(p.budget)}</td>
+      <td class="text-center"><span class="badge badge-green">${p.status || 'เรียบร้อย'}</span></td>
+    </tr>
+  `).join('');
+}
+
+function renderPlans() {
+  const tbody = document.getElementById('plans-tbody');
+  const list = DB.plans || [];
+  if (!list.length) {
+    tbody.innerHTML = `<tr><td colspan="9" class="text-center" style="color:var(--slate-500)">ยังไม่มีแผนจัดซื้อจัดจ้าง</td></tr>`;
+    return;
+  }
+  tbody.innerHTML = list.map(p => `
+    <tr>
+      <td class="font-mono">${p.code || p.id}</td>
+      <td><strong>${p.name}</strong></td>
+      <td>${p.category || '-'}</td>
+      <td class="text-center">${p.qty} ${p.unit}</td>
+      <td class="text-right font-mono">${formatBaht(p.budget)}</td>
+      <td>${p.fundSource || '-'}</td>
+      <td>${p.method || '-'}</td>
+      <td class="text-center"><span class="badge badge-blue">${p.status || 'อนุมัติแล้ว'}</span></td>
+      <td class="text-center">
+        <button class="btn btn-outline btn-sm" onclick="deletePlan('${p.id}')">🗑️</button>
+      </td>
+    </tr>
+  `).join('');
+}
+
+function renderProcurements() {
+  const tbody = document.getElementById('procs-tbody');
+  const list = DB.procs || [];
+  if (!list.length) {
+    tbody.innerHTML = `<tr><td colspan="9" class="text-center" style="color:var(--slate-500)">ยังไม่มีคำขอจัดซื้อจัดจ้าง</td></tr>`;
+    return;
+  }
+  tbody.innerHTML = list.map(p => `
+    <tr>
+      <td class="font-mono"><strong>${p.docNo || '-'}</strong></td>
+      <td>${p.date || '-'}</td>
+      <td>${p.name}</td>
+      <td>${p.vendor || '-'}</td>
+      <td class="font-mono">${p.egp || '<span class="badge badge-amber">ไม่มี</span>'}</td>
+      <td class="text-right font-mono">${formatBaht(p.budget)}</td>
+      <td class="text-right font-mono" style="color:var(--red-600)">${formatBaht(p.wht)}</td>
+      <td class="text-center"><span class="badge badge-green">${p.status || 'อนุมัติแล้ว'}</span></td>
+      <td class="text-center">
+        <button class="btn btn-outline btn-sm" onclick="deleteProc('${p.id}')">🗑️</button>
+      </td>
+    </tr>
+  `).join('');
+}
+
+function renderContracts() {
+  const tbody = document.getElementById('contracts-tbody');
+  const list = DB.contracts || [];
+  if (!list.length) {
+    tbody.innerHTML = `<tr><td colspan="7" class="text-center" style="color:var(--slate-500)">ยังไม่มีสัญญาจัดซื้อจัดจ้าง</td></tr>`;
+    return;
+  }
+  tbody.innerHTML = list.map(c => `
+    <tr>
+      <td class="font-mono"><strong>${c.contractNo}</strong></td>
+      <td>${c.vendor}</td>
+      <td class="text-right font-mono">${formatBaht(c.budget)}</td>
+      <td>${c.startDate || '-'} ถึง ${c.endDate || '-'}</td>
+      <td class="text-right font-mono" style="color:var(--green-600)">${formatBaht(c.bondAmount)}</td>
+      <td>${c.bondType || '-'}</td>
+      <td class="text-center"><span class="badge badge-blue">${c.status || 'ใช้งานอยู่'}</span></td>
+    </tr>
+  `).join('');
+}
+
+function renderEquipment() {
+  const tbody = document.getElementById('equip-tbody');
+  const list = DB.equip || [];
+  if (!list.length) {
+    tbody.innerHTML = `<tr><td colspan="10" class="text-center" style="color:var(--slate-500)">ยังไม่มีรายการครุภัณฑ์</td></tr>`;
+    return;
+  }
+  tbody.innerHTML = list.map(e => `
+    <tr>
+      <td class="font-mono"><strong>${e.code}</strong></td>
+      <td>${e.name}</td>
+      <td>${e.brand || '-'}</td>
+      <td>${e.location || '-'}</td>
+      <td>${e.receiveDate || '-'}</td>
+      <td class="text-right font-mono">${formatBaht(e.price)}</td>
+      <td class="text-right font-mono" style="color:var(--red-600)">${formatBaht(e.accumDeprec)}</td>
+      <td class="text-right font-mono" style="color:var(--green-600)"><strong>${formatBaht(e.netValue)}</strong></td>
+      <td class="text-center"><span class="badge badge-green">${e.cond || 'ดี'}</span></td>
+      <td class="text-center">${e.photoUrl ? `<a href="${e.photoUrl}" target="_blank" class="btn btn-outline btn-sm">📷 ดูรูป</a>` : '-'}</td>
+    </tr>
+  `).join('');
+}
+
+function renderMaterials() {
+  const tbody = document.getElementById('mats-tbody');
+  const list = DB.mats || [];
+  if (!list.length) {
+    tbody.innerHTML = `<tr><td colspan="8" class="text-center" style="color:var(--slate-500)">ยังไม่มีรายการวัสดุ</td></tr>`;
+    return;
+  }
+  tbody.innerHTML = list.map(m => {
+    const isLow = parseFloat(m.qty) <= parseFloat(m.minQty);
+    return `
+      <tr>
+        <td class="font-mono">${m.code}</td>
+        <td><strong>${m.name}</strong></td>
+        <td>${m.category}</td>
+        <td class="text-center font-mono"><strong>${m.qty}</strong> ${m.unit}</td>
+        <td class="text-center font-mono">${m.minQty}</td>
+        <td class="text-right font-mono">${formatBaht(m.unitPrice)}</td>
+        <td class="text-right font-mono">${formatBaht(m.totalValue)}</td>
+        <td class="text-center">
+          ${isLow ? '<span class="badge badge-red">⚠️ สินค้าใกล้หมด</span>' : '<span class="badge badge-green">ปกติ</span>'}
+        </td>
+      </tr>
+    `;
+  }).join('');
+}
+
+function renderVendors() {
+  const tbody = document.getElementById('vendors-tbody');
+  const list = DB.vendors || [];
+  if (!list.length) {
+    tbody.innerHTML = `<tr><td colspan="7" class="text-center" style="color:var(--slate-500)">ยังไม่มีข้อมูลผู้ขาย</td></tr>`;
+    return;
+  }
+  tbody.innerHTML = list.map(v => `
+    <tr>
+      <td class="font-mono">${v.code}</td>
+      <td><strong>${v.name}</strong></td>
+      <td class="font-mono">${v.taxNo || '-'}</td>
+      <td>${v.contact || '-'}</td>
+      <td>${v.phone || '-'}</td>
+      <td>${v.bankName ? `${v.bankName} (${v.bankAcc})` : '-'}</td>
+      <td class="text-center">
+        ${v.blacklist ? '<span class="badge badge-red">บัญชีดำ</span>' : '<span class="badge badge-green">ปกติ</span>'}
+      </td>
+    </tr>
+  `).join('');
+}
+
+function renderRepairs() {
+  const tbody = document.getElementById('repairs-tbody');
+  const list = DB.repairLog || [];
+  if (!list.length) {
+    tbody.innerHTML = `<tr><td colspan="6" class="text-center" style="color:var(--slate-500)">ยังไม่มีประวัติการซ่อมบำรุง</td></tr>`;
+    return;
+  }
+  tbody.innerHTML = list.map(r => `
+    <tr>
+      <td>${r.reportDate}</td>
+      <td><strong>${r.equipName}</strong></td>
+      <td>${r.problem}</td>
+      <td>${r.repairBy || '-'}</td>
+      <td class="text-right font-mono">${formatBaht(r.cost)}</td>
+      <td class="text-center"><span class="badge badge-blue">${r.status || 'ซ่อมเสร็จ'}</span></td>
+    </tr>
+  `).join('');
+}
+
+/* ══════════════════════════════════════════════════════════════════════════
+   SETTINGS & CONFIG ACTIONS
+══════════════════════════════════════════════════════════════════════════ */
+function saveGasUrlSetting() {
+  const url = document.getElementById('setting-gas-url').value.trim();
+  GAS_WEB_APP_URL = url;
+  localStorage.setItem('MOPH_GAS_URL', url);
+  alert('บันทึก URL Google Apps Script เรียบร้อยแล้ว!');
+  loadAllDataFromCloud();
+}
+
+async function runRemoteSetupDatabase() {
+  if (!GAS_WEB_APP_URL) {
+    alert('กรุณากรอก Web App URL ในช่องตั้งค่าก่อน!');
+    return;
+  }
+  if (!confirm('คุณต้องการกดติดตั้งตารางฐานข้อมูลและสร้างโฟลเดอร์ Google Drive ใน Google Sheet ใช่หรือไม่?')) return;
+
+  try {
+    const res = await fetch(`${GAS_WEB_APP_URL}?action=setupDatabase`);
+    const json = await res.json();
+    if (json.success) {
+      alert('✅ ติดตั้งฐานข้อมูลสำเร็จ! ' + json.message);
+      loadAllDataFromCloud();
+    } else {
+      alert('❌ เกิดข้อผิดพลาด: ' + json.error);
+    }
+  } catch (e) {
+    alert('❌ การเชื่อมต่อล้มเหลว: ' + e.toString());
+  }
+}
+
+function saveAgencySettings() {
+  DB.settings.hospName = document.getElementById('setting-hosp-name').value;
+  DB.settings.subOrg = document.getElementById('setting-sub-org').value;
+  DB.settings.year = document.getElementById('setting-fy-year').value;
+  DB.settings.officer = document.getElementById('setting-officer-name').value;
+  DB.settings.director = document.getElementById('setting-director-name').value;
+  
+  alert('บันทึกข้อมูลหน่วยงานเรียบร้อย');
+  renderAllViews();
+}
+
+/* ══════════════════════════════════════════════════════════════════════════
+   DOCUMENT PRINT GENERATOR (ตราครุฑมาตรฐาน)
+══════════════════════════════════════════════════════════════════════════ */
+function printDocProcMemo() {
+  const printArea = document.getElementById('print-preview-area');
+  const d = DB.settings;
+  printArea.innerHTML = `
+    <div style="text-align:left; margin-bottom:12px">
+      <!-- Garuda Logo 1.5 cm for internal memo -->
+      <div style="font-weight:bold; font-size:24pt; display:flex; align-items:center; gap:16px;">
+        <span>🦅</span>
+        <span>บันทึกข้อความ</span>
+      </div>
+    </div>
+    <table style="width:100%; border-collapse:collapse; margin-bottom:16pt; font-size:14pt">
+      <tr><td><b>ส่วนราชการ:</b> ${d.hospName} (${d.subOrg}) โทร. 043-221144</td></tr>
+      <tr><td><b>ที่:</b> สธ 0532/ว108 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; <b>วันที่:</b> 15 พฤศจิกายน 2568</td></tr>
+      <tr><td><b>เรื่อง:</b> รายงานขอซื้อขอจ้างพัสดุสำหรับใช้ในราชการ</td></tr>
+    </table>
+    <p><b>เรียน:</b> ผู้อำนวยการ${d.hospName}</p>
+    <p style="text-indent:2.5cm; text-align:justify; margin-top:8pt">
+      ด้วย ${d.hospName} มีความจำเป็นต้องจัดซื้อวัสดุและครุภัณฑ์ประจำปีงบประมาณ พ.ศ. ${d.year} เพื่อใช้ในการปฏิบัติงานการบริการประชาชนให้เกิดประสิทธิภาพสูงสุด ตามรายการดังต่อไปนี้
+    </p>
+    <table style="width:100%; border-collapse:collapse; margin:16pt 0; border:1px solid #000">
+      <thead>
+        <tr style="background:#f0f0f0">
+          <th style="border:1px solid #000; padding:6pt; text-align:center">ลำดับ</th>
+          <th style="border:1px solid #000; padding:6pt">รายการพัสดุ</th>
+          <th style="border:1px solid #000; padding:6pt; text-align:center">จำนวน</th>
+          <th style="border:1px solid #000; padding:6pt; text-align:right">ราคาต่อหน่วย</th>
+          <th style="border:1px solid #000; padding:6pt; text-align:right">จำนวนเงิน (บาท)</th>
+        </tr>
+      </thead>
+      <tbody>
+        ${(DB.procs || []).slice(0, 3).map((p, i) => `
+          <tr>
+            <td style="border:1px solid #000; padding:6pt; text-align:center">${i + 1}</td>
+            <td style="border:1px solid #000; padding:6pt">${p.name}</td>
+            <td style="border:1px solid #000; padding:6pt; text-align:center">1 งาน</td>
+            <td style="border:1px solid #000; padding:6pt; text-align:right">${formatBaht(p.budget)}</td>
+            <td style="border:1px solid #000; padding:6pt; text-align:right">${formatBaht(p.budget)}</td>
+          </tr>
+        `).join('')}
+      </tbody>
+    </table>
+    <p style="text-indent:2.5cm">จึงเรียนมาเพื่อโปรดพิจารณาอนุมัติ</p>
+    <div style="margin-top:40pt; display:flex; justify-content:flex-end">
+      <div style="text-align:center; width:250px">
+        <p>ลงชื่อ........................................................</p>
+        <p>(${d.officer})</p>
+        <p>ตำแหน่ง เจ้าหน้าที่พัสดุ</p>
+      </div>
+    </div>
+  `;
+
+  window.print();
+}
+
+function printDocAuditReport() {
+  alert('กำลังเตรียมเอกสารรายงาน สตง...');
+  printDocProcMemo();
+}
+
+function printDocBorrow() {
+  alert('กำลังเตรียมแบบฟอร์มยืมครุภัณฑ์...');
+  printDocProcMemo();
+}
+
+/* ══════════════════════════════════════════════════════════════════════════
+   MODAL CONTROLLER (GENERIC)
+══════════════════════════════════════════════════════════════════════════ */
+function closeGenericModal() {
+  document.getElementById('generic-modal').classList.remove('active');
+}
+
+function openPlanModal() {
+  document.getElementById('modal-title-text').textContent = '➕ เพิ่มแผนจัดซื้อจัดจ้าง';
+  document.getElementById('modal-body-content').innerHTML = `
+    <div class="form-grid">
+      <div class="form-group"><label>รหัสแผน</label><input id="m-plan-code" class="form-control" value="P-68-04"></div>
+      <div class="form-group"><label>ชื่อรายการ</label><input id="m-plan-name" class="form-control" placeholder="เช่น จัดซื้อวัสดุทางการแพทย์"></div>
+      <div class="form-group"><label>หมวดหมู่</label><input id="m-plan-cat" class="form-control" value="วัสดุการแพทย์"></div>
+      <div class="form-group"><label>จำนวน</label><input id="m-plan-qty" type="number" class="form-control" value="1"></div>
+      <div class="form-group"><label>หน่วยนับ</label><input id="m-plan-unit" class="form-control" value="ชุด"></div>
+      <div class="form-group"><label>งบประมาณ (บาท)</label><input id="m-plan-budget" type="number" class="form-control" value="15000"></div>
+    </div>
+  `;
+  document.getElementById('modal-save-btn').onclick = savePlanData;
+  document.getElementById('generic-modal').classList.add('active');
+}
+
+function savePlanData() {
+  const item = {
+    id: 'PLN-' + Date.now(),
+    code: document.getElementById('m-plan-code').value,
+    name: document.getElementById('m-plan-name').value,
+    category: document.getElementById('m-plan-cat').value,
+    qty: document.getElementById('m-plan-qty').value,
+    unit: document.getElementById('m-plan-unit').value,
+    budget: document.getElementById('m-plan-budget').value,
+    status: 'รอดำเนินการ'
+  };
+
+  DB.plans = DB.plans || [];
+  DB.plans.push(item);
+  closeGenericModal();
+  renderPlans();
+}
+</script>
+</body>
+</html>

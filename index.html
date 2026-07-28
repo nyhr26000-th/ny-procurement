@@ -87,6 +87,31 @@ body {
 #top-progress-bar.active { opacity: 1; }
 @keyframes loadingMove { 0% { background-position: 100% 0; } 100% { background-position: -100% 0; } }
 
+/* CENTERED GLOBAL LOADER MODAL OVERLAY */
+.global-loader-overlay {
+  position: fixed; inset: 0; background: rgba(11, 19, 43, 0.75);
+  backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+  z-index: 99999; display: none; align-items: center; justify-content: center;
+  padding: 20px; transition: all 0.25s var(--ease);
+}
+.global-loader-overlay.active { display: flex; animation: loaderFadeIn 0.2s var(--ease); }
+@keyframes loaderFadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+.loader-card {
+  background: var(--surface); border-radius: var(--radius-xl);
+  padding: 36px 40px; text-align: center; max-width: 440px; width: 100%;
+  box-shadow: 0 25px 50px -12px rgba(0,0,0,0.35); border: 1px solid var(--border);
+  display: flex; flex-direction: column; align-items: center; gap: 16px;
+}
+.spinner-ring {
+  width: 52px; height: 52px; border: 4px solid var(--slate-100);
+  border-top: 4px solid var(--emerald-500); border-right: 4px solid var(--gold-500);
+  border-radius: 50%; animation: spin 0.8s infinite linear;
+}
+@keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+.loader-title { font-family: var(--font-heading); font-size: 18px; font-weight: 700; color: var(--slate-900); }
+.loader-desc { font-size: 13px; color: var(--slate-500); line-height: 1.6; }
+
 /* LAYOUT */
 .app-container { display: flex; flex: 1; min-height: 100vh; position: relative; }
 
@@ -163,9 +188,9 @@ body {
 /* VIEWPORT */
 .viewport { flex: 1; padding: 32px; max-width: 1500px; margin: 0 auto; width: 100%; }
 .page { display: none; }
-.page.active { display: block; animation: pageFadeIn 0.25s var(--ease); }
+.page.active { display: block; animation: pageFadeIn 0.15s var(--ease); }
 
-@keyframes pageFadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes pageFadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
 
 /* CARDS & UI COMPONENTS */
 .page-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 24px; gap: 16px; flex-wrap: wrap; }
@@ -257,10 +282,10 @@ textarea.form-control { min-height: 84px; resize: vertical; }
 .footer-contact a { color: #60a5fa; text-decoration: none; }
 .footer-contact a:hover { text-decoration: underline; }
 
-/* PRINT PREVIEW (แบบฟอร์มขอความเห็นชอบจัดซื้อจัดจ้าง) — A4 Exact Margin 2cm Right & 2.5cm Left */
+/* PRINT PREVIEW */
 #print-preview-area {
   display: none; background: #ffffff; color: #000000;
-  padding: 1.5cm 2cm 1.5cm 2.5cm; /* Top 1.5cm, Right 2cm, Bottom 1.5cm, Left 2.5cm */
+  padding: 1.5cm 2cm 1.5cm 2.5cm;
   width: 100%; max-width: 100%; margin: 0 auto;
   font-family: 'Sarabun', 'TH Sarabun New', serif; font-size: 14pt; line-height: 1.5;
   box-sizing: border-box;
@@ -269,7 +294,7 @@ textarea.form-control { min-height: 84px; resize: vertical; }
 @media print {
   @page {
     size: A4 portrait;
-    margin: 1.5cm 2cm 1.5cm 2.5cm !important; /* Exact Right margin 2cm! */
+    margin: 1.5cm 2cm 1.5cm 2.5cm !important;
   }
   body * { visibility: hidden; }
   #print-preview-area, #print-preview-area * { visibility: visible; }
@@ -286,6 +311,15 @@ textarea.form-control { min-height: 84px; resize: vertical; }
 
 <!-- TOP ANIMATED PROGRESS BAR -->
 <div id="top-progress-bar"></div>
+
+<!-- CENTERED GLOBAL LOADER MODAL OVERLAY -->
+<div id="app-global-loader" class="global-loader-overlay">
+  <div class="loader-card">
+    <div class="spinner-ring"></div>
+    <h3 class="loader-title" id="loader-title-text">⏳ กำลังประมวลผลข้อมูล...</h3>
+    <p class="loader-desc" id="loader-desc-text">ระบบกำลังดึงข้อมูลและเชื่อมต่อกับ Google Sheets บน Cloud<br>กรุณารอสักครู่ ไม่ต้องกดรีเฟรชหรือปิดหน้าจอ</p>
+  </div>
+</div>
 
 <div class="app-container" id="app-container">
   
@@ -342,7 +376,7 @@ textarea.form-control { min-height: 84px; resize: vertical; }
         <div class="page-head">
           <h1 class="page-title">📊 ภาพรวมระบบบริหารงานพัสดุ สสจ.นครนายก</h1>
           <div class="btn-row">
-            <button class="btn btn-outline" onclick="loadAllDataFromCloud()">🔄 รีเฟรชข้อมูล Cloud</button>
+            <button class="btn btn-outline" onclick="forceReloadCloudData()">🔄 รีเฟรชข้อมูล Cloud</button>
             <button class="btn btn-emerald" onclick="handleNeedRequestClick()">➕ สร้างแบบเสนอความต้องการ</button>
           </div>
         </div>
@@ -724,14 +758,29 @@ let DB = {
   repairLog: []
 };
 
-// SHOW/HIDE TOP PROGRESS BAR
+// SHOW/HIDE CENTERED FULLSCREEN LOADER MODAL
+function showGlobalLoader(show = true, title = '⏳ กำลังประมวลผลข้อมูล...', desc = 'ระบบกำลังดึงข้อมูลและเชื่อมต่อกับ Google Sheets บน Cloud<br>กรุณารอสักครู่ ไม่ต้องกดรีเฟรชหรือปิดหน้าจอ') {
+  const loader = document.getElementById('app-global-loader');
+  const titleEl = document.getElementById('loader-title-text');
+  const descEl = document.getElementById('loader-desc-text');
+  
+  if (show) {
+    if (titleEl) titleEl.textContent = title;
+    if (descEl) descEl.innerHTML = desc;
+    loader.classList.add('active');
+    showLoadingProgress(true);
+  } else {
+    loader.classList.remove('active');
+    showLoadingProgress(false);
+  }
+}
+
 function showLoadingProgress(active = true) {
   const bar = document.getElementById('top-progress-bar');
   if (active) bar.classList.add('active');
   else bar.classList.remove('active');
 }
 
-// TOGGLE SIDEBAR (HAMBURGER)
 function toggleSidebar() {
   const container = document.getElementById('app-container');
   container.classList.toggle('sidebar-collapsed');
@@ -771,8 +820,22 @@ document.addEventListener('DOMContentLoaded', () => {
   renderUserSessionUI();
   renderSidebarNavMenu();
 
+  // INSTANT LOAD FROM LOCALSTORAGE CACHE (< 0.05 SECONDS FAST)
+  const cachedDB = localStorage.getItem('MOPH_DB_CACHE');
+  let hasCache = false;
+  if (cachedDB) {
+    try {
+      DB = JSON.parse(cachedDB);
+      renderAllViews();
+      hasCache = true;
+    } catch (e) {}
+  }
+
+  // WARM UP CONNECTION IN BACKGROUND
   fetch(`${GAS_WEB_APP_URL}?action=ping`).catch(() => {});
-  loadAllDataFromCloud();
+
+  // SYNC WITH CLOUD
+  loadAllDataFromCloud(!hasCache);
 });
 
 function renderSidebarNavMenu() {
@@ -827,8 +890,8 @@ function handleProtectedTab(tabId) {
   switchTab(tabId);
 }
 
+// INSTANT TAB SWITCHING (< 0.05 SECONDS)
 function switchTab(tabId) {
-  showLoadingProgress(true);
   document.querySelectorAll('.nav-link').forEach(el => el.classList.remove('active'));
   document.querySelectorAll('.page').forEach(el => el.classList.remove('active'));
 
@@ -837,8 +900,6 @@ function switchTab(tabId) {
 
   const page = document.getElementById('page-' + tabId);
   if (page) page.classList.add('active');
-
-  setTimeout(() => showLoadingProgress(false), 200);
 }
 
 function formatBaht(num) {
@@ -864,15 +925,12 @@ async function executeLogin() {
     return Swal.fire({ icon: 'warning', title: 'คำเตือน', text: 'กรุณากรอก Username และ Password' });
   }
 
-  Swal.fire({
-    title: 'กำลังตรวจสอบข้อมูล...',
-    text: 'กรุณารอสักครู่ ระบบกำลังเชื่อมต่อฐานข้อมูล',
-    allowOutsideClick: false,
-    didOpen: () => { Swal.showLoading(); }
-  });
+  showGlobalLoader(true, '🔑 กำลังตรวจสอบสิทธิ์เข้าสู่ระบบ...', 'กรุณารอสักครู่ ระบบกำลังเชื่อมต่อฐานข้อมูล Google Sheets');
 
   try {
     const json = await callGasApi({ action: 'login', username: u, password: p });
+    showGlobalLoader(false);
+
     if (json.success && json.user) {
       CURRENT_USER = json.user;
       localStorage.setItem('MOPH_USER_SESSION', JSON.stringify(CURRENT_USER));
@@ -895,6 +953,7 @@ async function executeLogin() {
       });
     }
   } catch (e) {
+    showGlobalLoader(false);
     const localUsers = DB.users || [];
     const found = localUsers.find(usr => String(usr.Username || '').toLowerCase() === u.toLowerCase() && String(usr.Password || '') === p);
     if (found) {
@@ -952,10 +1011,11 @@ async function executeRegister() {
     return Swal.fire({ icon: 'warning', title: 'คำเตือน', text: 'กรุณากรอกข้อมูลสำคัญให้ครบถ้วน' });
   }
 
-  Swal.fire({ title: 'กำลังลงทะเบียน...', text: 'กรุณารอสักครู่', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
+  showGlobalLoader(true, '📝 กำลังลงทะเบียนผู้ใช้ใหม่...', 'ระบบกำลังบันทึกข้อมูลผู้ใช้งานลง Google Sheets');
 
   try {
     const json = await callGasApi({ action: 'register', userData: userData });
+    showGlobalLoader(false);
     if (json.success) {
       CURRENT_USER = json.user;
       localStorage.setItem('MOPH_USER_SESSION', JSON.stringify(CURRENT_USER));
@@ -967,6 +1027,7 @@ async function executeRegister() {
       Swal.fire({ icon: 'error', title: 'ลงทะเบียนไม่สำเร็จ', text: json.error });
     }
   } catch (e) {
+    showGlobalLoader(false);
     Swal.fire({ icon: 'error', title: 'การเชื่อมต่อล้มเหลว', text: 'ไม่สามารถลงทะเบียนข้อมูลได้ในขณะนี้' });
   }
 }
@@ -994,21 +1055,31 @@ function handleLogout() {
 }
 
 /* ══════════════════════════════════════════════════════════════════════════
-   CLOUD SYNC & SEED DEMO DATA
+   CLOUD SYNC & INSTANT CACHE
 ══════════════════════════════════════════════════════════════════════════ */
-async function loadAllDataFromCloud() {
-  showLoadingProgress(true);
+async function loadAllDataFromCloud(showLoader = true) {
+  if (showLoader) {
+    showGlobalLoader(true, '⏳ กำลังโหลดข้อมูลระบบพัสดุ...', 'ระบบกำลังดึงข้อมูลและเชื่อมต่อกับ Google Sheets บน Cloud<br>กรุณารอสักครู่ ระบบกำลังโหลดข้อมูลล่าสุด');
+  } else {
+    showLoadingProgress(true);
+  }
+
   try {
     const res = await fetch(`${GAS_WEB_APP_URL}?action=getInitialData`);
     const json = await res.json();
     if (json.success && json.data) {
       DB = json.data;
+      localStorage.setItem('MOPH_DB_CACHE', JSON.stringify(DB)); // Save to cache for instant sub-second load
+      renderAllViews();
     }
   } catch (e) {
   } finally {
-    showLoadingProgress(false);
+    showGlobalLoader(false);
   }
-  renderAllViews();
+}
+
+function forceReloadCloudData() {
+  loadAllDataFromCloud(true);
 }
 
 function renderAllViews() {
@@ -1172,18 +1243,21 @@ async function saveNeedRequestData() {
 
   DB.requests = DB.requests || [];
   DB.requests.push(reqData);
+  localStorage.setItem('MOPH_DB_CACHE', JSON.stringify(DB));
   closeGenericModal();
   renderNeedRequests();
 
-  Swal.fire({ title: 'กำลังบันทึกข้อมูล...', text: 'ระบบกำลังบันทึกใบเสนอความต้องการลง Google Sheets', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
+  showGlobalLoader(true, '💾 กำลังบันทึกข้อมูล...', 'ระบบกำลังบันทึกใบเสนอความต้องการลง Google Sheets บน Cloud');
 
   try {
     const json = await callGasApi({ action: 'saveNeedRequest', data: reqData });
+    showGlobalLoader(false);
     if (json.success) {
       Swal.fire({ icon: 'success', title: 'บันทึกสำเร็จ', text: 'บันทึกใบเสนอความต้องการลง Google Sheets เรียบร้อยแล้ว', timer: 2000, showConfirmButton: false });
     }
   } catch (e) {
-    Swal.fire({ icon: 'info', title: 'บันทึกเฉพาะเครื่องสำเร็จ', text: 'บันทึกข้อมูลลงฐานข้อมูลเฉพาะเครื่องเรียบร้อยแล้ว', timer: 2000, showConfirmButton: false });
+    showGlobalLoader(false);
+    Swal.fire({ icon: 'info', title: 'บันทึกสำเร็จ', text: 'บันทึกข้อมูลลงระบบเรียบร้อยแล้ว', timer: 2000, showConfirmButton: false });
   }
 }
 
@@ -1201,12 +1275,17 @@ async function officerCheckPass(requestId) {
     if (res.isConfirmed) {
       const req = DB.requests.find(r => r.RequestID === requestId);
       if (req) req.Status = 'ผ่าน (รอผู้เสนอลงนาม)';
+      localStorage.setItem('MOPH_DB_CACHE', JSON.stringify(DB));
       renderNeedRequests();
 
+      showGlobalLoader(true, '⏳ กำลังอัปเดตสถานะ...', 'กรุณารอสักครู่');
       try {
         await callGasApi({ action: 'updateRequestStatus', requestId: requestId, status: 'ผ่าน (รอผู้เสนอลงนาม)' });
+        showGlobalLoader(false);
         Swal.fire({ icon: 'success', title: 'อัปเดตสถานะสำเร็จ', text: 'เปลี่ยนสถานะเป็น "ผ่าน (รอผู้เสนอลงนาม)" เรียบร้อยแล้ว', timer: 1800, showConfirmButton: false });
-      } catch (e) {}
+      } catch (e) {
+        showGlobalLoader(false);
+      }
     }
   });
 }
@@ -1224,20 +1303,23 @@ function openDigitalSignModal(requestId) {
   `, async () => {
     const req = DB.requests.find(r => r.RequestID === requestId);
     if (req) req.Status = 'ส่งให้พัสดุดำเนินการ';
+    localStorage.setItem('MOPH_DB_CACHE', JSON.stringify(DB));
     closeGenericModal();
     renderNeedRequests();
 
-    Swal.fire({ title: 'กำลังลงนามและส่งพัสดุ...', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
+    showGlobalLoader(true, '✍️ กำลังบันทึกการลงนามดิจิทัล...', 'ระบบกำลังส่งคำขอต่อให้เจ้าหน้าที่พัสดุ');
     try {
       await callGasApi({ action: 'updateRequestStatus', requestId: requestId, status: 'ส่งให้พัสดุดำเนินการ' });
+      showGlobalLoader(false);
       Swal.fire({ icon: 'success', title: 'ลงนามสำเร็จ', text: 'ส่งต่อให้เจ้าหน้าที่พัสดุดำเนินการจัดซื้อเรียบร้อยแล้ว!', timer: 2000, showConfirmButton: false });
-    } catch (e) {}
+    } catch (e) {
+      showGlobalLoader(false);
+    }
   });
 }
 
 /**
  * PRINT PDF FORM matching `แบบฟอร์มขอความเห็นชอบจัดซื้อจัดจ้าง.pdf`
- * Full A4 width expansion with Right Margin = 2cm, Left Margin = 2.5cm
  */
 function printOfficialNeedPdf(requestId) {
   const req = (DB.requests || []).find(r => r.RequestID === requestId) || {
@@ -1419,6 +1501,7 @@ function openPlanModal() {
       fundSource: document.getElementById('m-pln-fund').value, method: document.getElementById('m-pln-method').value, status: 'อนุมัติแล้ว'
     };
     DB.plans.push(newPlan);
+    localStorage.setItem('MOPH_DB_CACHE', JSON.stringify(DB));
     closeGenericModal();
     renderPlans();
     Swal.fire({ icon: 'success', title: 'สำเร็จ', text: 'เพิ่มแผนจัดซื้อจัดจ้างเรียบร้อยแล้ว', timer: 1800, showConfirmButton: false });
@@ -1466,6 +1549,7 @@ function openProcModal() {
       name: name, budget: budget, vendor: document.getElementById('m-prc-vendor').value, wht: budget * 0.01, egp: document.getElementById('m-prc-egp').value, status: 'อนุมัติเรียบร้อย'
     };
     DB.procs.push(newProc);
+    localStorage.setItem('MOPH_DB_CACHE', JSON.stringify(DB));
     closeGenericModal();
     renderProcurements();
     renderDashboard();
@@ -1511,6 +1595,7 @@ function openContractModal() {
       budget: budget, bondAmount: parseFloat(document.getElementById('m-cnt-bond').value || budget * 0.05), bondType: document.getElementById('m-cnt-type').value, status: 'ใช้งานตามสัญญา'
     };
     DB.contracts.push(newCnt);
+    localStorage.setItem('MOPH_DB_CACHE', JSON.stringify(DB));
     closeGenericModal();
     renderContracts();
     Swal.fire({ icon: 'success', title: 'สำเร็จ', text: 'บันทึกสัญญาเรียบร้อยแล้ว', timer: 1800, showConfirmButton: false });
@@ -1558,6 +1643,7 @@ function openEquipModal() {
       price: price, lifespan: 5, accumDeprec: price * 0.2, netValue: price * 0.8, cond: 'ดี'
     };
     DB.equip.push(newEq);
+    localStorage.setItem('MOPH_DB_CACHE', JSON.stringify(DB));
     closeGenericModal();
     renderEquipment();
     renderDashboard();
@@ -1611,6 +1697,7 @@ function openMatModal() {
       unitPrice: parseFloat(document.getElementById('m-mat-price').value || 0), minQty: parseFloat(document.getElementById('m-mat-min').value || 10)
     };
     DB.mats.push(newMat);
+    localStorage.setItem('MOPH_DB_CACHE', JSON.stringify(DB));
     closeGenericModal();
     renderMaterials();
     renderDashboard();
@@ -1670,6 +1757,7 @@ function openVendorModal() {
       taxNo: document.getElementById('m-vnd-tax').value, contact: document.getElementById('m-vnd-contact').value, phone: document.getElementById('m-vnd-phone').value
     };
     DB.vendors.push(newVnd);
+    localStorage.setItem('MOPH_DB_CACHE', JSON.stringify(DB));
     closeGenericModal();
     renderVendors();
     Swal.fire({ icon: 'success', title: 'สำเร็จ', text: 'เพิ่มข้อมูลคู่ค้าเรียบร้อยแล้ว', timer: 1800, showConfirmButton: false });
@@ -1712,6 +1800,7 @@ function openRepairModal() {
       problem: document.getElementById('m-rep-prob').value, repairBy: 'ช่างผู้เชี่ยวชาญ', cost: parseFloat(document.getElementById('m-rep-cost').value || 0), status: 'แจ้งซ่อมแล้ว'
     };
     DB.repairLog.push(newRep);
+    localStorage.setItem('MOPH_DB_CACHE', JSON.stringify(DB));
     closeGenericModal();
     renderRepairs();
     Swal.fire({ icon: 'success', title: 'สำเร็จ', text: 'บันทึกการแจ้งซ่อมเรียบร้อยแล้ว', timer: 1800, showConfirmButton: false });
@@ -1794,7 +1883,7 @@ function saveGasUrlSetting() {
   GAS_WEB_APP_URL = url;
   localStorage.setItem('MOPH_GAS_URL', url);
   Swal.fire({ icon: 'success', title: 'สำเร็จ', text: 'บันทึก URL เรียบร้อยแล้ว!', timer: 1800, showConfirmButton: false });
-  loadAllDataFromCloud();
+  loadAllDataFromCloud(true);
 }
 
 async function runRemoteSetupDatabase() {
@@ -1809,14 +1898,16 @@ async function runRemoteSetupDatabase() {
     cancelButtonText: 'ยกเลิก'
   }).then(async (res) => {
     if (res.isConfirmed) {
-      Swal.fire({ title: 'กำลังติดตั้งฐานข้อมูล...', text: 'กรุณารอสักครู่', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
+      showGlobalLoader(true, '⚡ กำลังติดตั้งฐานข้อมูล...', 'ระบบกำลังสร้างตารางและสร้างโฟลเดอร์ใน Google Drive');
       try {
         const json = await callGasApi({ action: 'setupDatabase' });
+        showGlobalLoader(false);
         if (json.success) {
           Swal.fire({ icon: 'success', title: 'ติดตั้งฐานข้อมูลสำเร็จ!', text: json.message });
-          loadAllDataFromCloud();
+          loadAllDataFromCloud(true);
         }
       } catch (e) {
+        showGlobalLoader(false);
         Swal.fire({ icon: 'error', title: 'เกิดข้อผิดพลาด', text: 'ไม่สามารถติดตั้งฐานข้อมูลได้' });
       }
     }

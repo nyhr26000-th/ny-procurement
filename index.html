@@ -257,12 +257,28 @@ textarea.form-control { min-height: 84px; resize: vertical; }
 .footer-contact a { color: #60a5fa; text-decoration: none; }
 .footer-contact a:hover { text-decoration: underline; }
 
-/* PRINT PREVIEW */
-#print-preview-area { display: none; background: #ffffff; color: #000000; padding: 2cm 1.8cm; max-width: 21cm; margin: 0 auto; font-family: 'Sarabun', 'TH Sarabun New', serif; font-size: 14pt; line-height: 1.5; }
+/* PRINT PREVIEW (แบบฟอร์มขอความเห็นชอบจัดซื้อจัดจ้าง) — A4 Exact Margin 2cm Right & 2.5cm Left */
+#print-preview-area {
+  display: none; background: #ffffff; color: #000000;
+  padding: 1.5cm 2cm 1.5cm 2.5cm; /* Top 1.5cm, Right 2cm, Bottom 1.5cm, Left 2.5cm */
+  width: 100%; max-width: 100%; margin: 0 auto;
+  font-family: 'Sarabun', 'TH Sarabun New', serif; font-size: 14pt; line-height: 1.5;
+  box-sizing: border-box;
+}
+
 @media print {
+  @page {
+    size: A4 portrait;
+    margin: 1.5cm 2cm 1.5cm 2.5cm !important; /* Exact Right margin 2cm! */
+  }
   body * { visibility: hidden; }
   #print-preview-area, #print-preview-area * { visibility: visible; }
-  #print-preview-area { display: block !important; position: absolute; left: 0; top: 0; width: 100%; }
+  #print-preview-area {
+    display: block !important;
+    position: absolute; left: 0; top: 0;
+    width: 100% !important; max-width: 100% !important;
+    padding: 0 !important; margin: 0 !important;
+  }
 }
 </style>
 </head>
@@ -309,7 +325,6 @@ textarea.form-control { min-height: 84px; resize: vertical; }
       </div>
 
       <div class="topbar-actions">
-        <button class="btn btn-gold btn-sm" onclick="seedDemoDataCloud()" title="สร้างข้อมูลตัวอย่างสัมพันธ์ทุกชีท">🎲 สร้างข้อมูลตัวอย่างทดลองระบบ</button>
         <div id="user-session-area">
           <div class="btn-row">
             <button class="btn btn-emerald btn-sm" onclick="openLoginModal()">🔑 เข้าสู่ระบบ</button>
@@ -327,7 +342,6 @@ textarea.form-control { min-height: 84px; resize: vertical; }
         <div class="page-head">
           <h1 class="page-title">📊 ภาพรวมระบบบริหารงานพัสดุ สสจ.นครนายก</h1>
           <div class="btn-row">
-            <button class="btn btn-gold" onclick="seedDemoDataCloud()">🎲 สร้างข้อมูลตัวอย่างสัมพันธ์ทุกชีท</button>
             <button class="btn btn-outline" onclick="loadAllDataFromCloud()">🔄 รีเฟรชข้อมูล Cloud</button>
             <button class="btn btn-emerald" onclick="handleNeedRequestClick()">➕ สร้างแบบเสนอความต้องการ</button>
           </div>
@@ -646,7 +660,6 @@ textarea.form-control { min-height: 84px; resize: vertical; }
           </div>
           <div class="btn-row">
             <button class="btn btn-primary" onclick="saveGasUrlSetting()">💾 บันทึก URL</button>
-            <button class="btn btn-gold" onclick="seedDemoDataCloud()">🎲 สร้างข้อมูลตัวอย่างสัมพันธ์ทุกชีท (Seed Demo Data)</button>
             <button class="btn btn-outline" onclick="runRemoteSetupDatabase()">⚡ กดติดตั้งฐานข้อมูล Google Sheet (setupDatabase)</button>
           </div>
         </div>
@@ -735,7 +748,7 @@ async function callGasApi(payload, retries = 2) {
     try {
       const response = await fetch(GAS_WEB_APP_URL, {
         method: 'POST',
-        headers: { 'Content-Type': 'text/plain;charset=utf-8' }, // Prevents CORS preflight OPTIONS error!
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
         body: JSON.stringify(payload)
       });
       const json = await response.json();
@@ -744,7 +757,7 @@ async function callGasApi(payload, retries = 2) {
     } catch (err) {
       lastError = err;
       if (i < retries) {
-        await new Promise(r => setTimeout(r, 600)); // Short 600ms delay before retry
+        await new Promise(r => setTimeout(r, 600));
       }
     }
   }
@@ -758,13 +771,10 @@ document.addEventListener('DOMContentLoaded', () => {
   renderUserSessionUI();
   renderSidebarNavMenu();
 
-  // WARM UP COLD START CONNECTION IN BACKGROUND SILENTLY
   fetch(`${GAS_WEB_APP_URL}?action=ping`).catch(() => {});
-
   loadAllDataFromCloud();
 });
 
-// RENDER SIDEBAR MENU ITEMS CONDITIONALLY
 function renderSidebarNavMenu() {
   const menuContainer = document.getElementById('sidebar-nav-menu');
   
@@ -841,8 +851,8 @@ function formatBaht(num) {
 function openLoginModal() {
   showModal('🔑 เข้าสู่ระบบใช้งาน', `
     <div class="form-grid" style="grid-template-columns:1fr">
-      <div class="form-group"><label>Username</label><input id="m-log-user" class="form-control" placeholder="ชื่อผู้ใช้ (เช่น admin หรือ user1)"></div>
-      <div class="form-group"><label>Password</label><input id="m-log-pass" type="password" class="form-control" placeholder="รหัสผ่าน (เช่น admin1234 หรือ user1234)"></div>
+      <div class="form-group"><label>Username</label><input id="m-log-user" class="form-control" placeholder="ชื่อผู้ใช้"></div>
+      <div class="form-group"><label>Password</label><input id="m-log-pass" type="password" class="form-control" placeholder="รหัสผ่าน"></div>
     </div>
   `, executeLogin);
 }
@@ -885,7 +895,6 @@ async function executeLogin() {
       });
     }
   } catch (e) {
-    // FALLBACK FOR LOCAL ACCESSIBILITY
     const localUsers = DB.users || [];
     const found = localUsers.find(usr => String(usr.Username || '').toLowerCase() === u.toLowerCase() && String(usr.Password || '') === p);
     if (found) {
@@ -1002,26 +1011,6 @@ async function loadAllDataFromCloud() {
   renderAllViews();
 }
 
-async function seedDemoDataCloud() {
-  Swal.fire({
-    title: 'กำลังสร้างข้อมูลตัวอย่าง...',
-    text: 'ระบบกำลังสร้างข้อมูลตัวอย่างทดลองระบบสัมพันธ์ทุกชีทใน Google Sheets',
-    allowOutsideClick: false,
-    didOpen: () => Swal.showLoading()
-  });
-
-  try {
-    const json = await callGasApi({ action: 'seedDemoData' });
-    if (json.success && json.data) {
-      DB = json.data;
-      renderAllViews();
-      Swal.fire({ icon: 'success', title: 'สร้างข้อมูลตัวอย่างสำเร็จ!', text: 'สร้างข้อมูลสัมพันธ์ทุกชีทเรียบร้อยแล้ว', timer: 2000, showConfirmButton: false });
-    }
-  } catch (e) {
-    Swal.fire({ icon: 'error', title: 'เกิดข้อผิดพลาด', text: 'ไม่สามารถสร้างข้อมูลตัวอย่างได้' });
-  }
-}
-
 function renderAllViews() {
   renderDashboard();
   renderNeedRequests();
@@ -1048,7 +1037,7 @@ function renderDashboard() {
   const tbody = document.getElementById('recent-procs-tbody');
   const recent = (DB.procs || []).slice(0, 5);
   if (!recent.length) {
-    tbody.innerHTML = `<tr><td colspan="6" class="text-center" style="color:var(--slate-400)">ยังไม่มีรายการจัดซื้อจัดจ้าง (กดปุ่ม "🎲 สร้างข้อมูลตัวอย่าง" เพื่อทดลอง)</td></tr>`;
+    tbody.innerHTML = `<tr><td colspan="6" class="text-center" style="color:var(--slate-400)">ยังไม่มีรายการจัดซื้อจัดจ้าง</td></tr>`;
     return;
   }
   tbody.innerHTML = recent.map(p => `
@@ -1076,7 +1065,7 @@ function renderNeedRequests() {
   const tbody = document.getElementById('needs-tbody');
   const list = DB.requests || [];
   if (!list.length) {
-    tbody.innerHTML = `<tr><td colspan="7" class="text-center" style="color:var(--slate-400)">ยังไม่มีรายการเสนอความต้องการ (กดปุ่ม "🎲 สร้างข้อมูลตัวอย่าง" เพื่อทดลอง)</td></tr>`;
+    tbody.innerHTML = `<tr><td colspan="7" class="text-center" style="color:var(--slate-400)">ยังไม่มีรายการเสนอความต้องการ</td></tr>`;
     return;
   }
   tbody.innerHTML = list.map(r => {
@@ -1248,6 +1237,7 @@ function openDigitalSignModal(requestId) {
 
 /**
  * PRINT PDF FORM matching `แบบฟอร์มขอความเห็นชอบจัดซื้อจัดจ้าง.pdf`
+ * Full A4 width expansion with Right Margin = 2cm, Left Margin = 2.5cm
  */
 function printOfficialNeedPdf(requestId) {
   const req = (DB.requests || []).find(r => r.RequestID === requestId) || {
@@ -1389,7 +1379,7 @@ function renderPlans() {
   const tbody = document.getElementById('plans-tbody');
   const list = DB.plans || [];
   if (!list.length) {
-    tbody.innerHTML = `<tr><td colspan="9" class="text-center" style="color:var(--slate-400)">ยังไม่มีข้อมูลแผนจัดซื้อจัดจ้าง (กดปุ่ม "🎲 สร้างข้อมูลตัวอย่าง" เพื่อทดลอง)</td></tr>`;
+    tbody.innerHTML = `<tr><td colspan="9" class="text-center" style="color:var(--slate-400)">ยังไม่มีข้อมูลแผนจัดซื้อจัดจ้าง</td></tr>`;
     return;
   }
   tbody.innerHTML = list.map(p => `
@@ -1439,7 +1429,7 @@ function renderProcurements() {
   const tbody = document.getElementById('procs-tbody');
   const list = DB.procs || [];
   if (!list.length) {
-    tbody.innerHTML = `<tr><td colspan="9" class="text-center" style="color:var(--slate-400)">ยังไม่มีรายการขอซื้อ/ขอจ้าง (กดปุ่ม "🎲 สร้างข้อมูลตัวอย่าง" เพื่อทดลอง)</td></tr>`;
+    tbody.innerHTML = `<tr><td colspan="9" class="text-center" style="color:var(--slate-400)">ยังไม่มีรายการขอซื้อ/ขอจ้าง</td></tr>`;
     return;
   }
   tbody.innerHTML = list.map(p => `
@@ -1487,7 +1477,7 @@ function renderContracts() {
   const tbody = document.getElementById('contracts-tbody');
   const list = DB.contracts || [];
   if (!list.length) {
-    tbody.innerHTML = `<tr><td colspan="8" class="text-center" style="color:var(--slate-400)">ยังไม่มีข้อมูลสัญญาและหลักประกัน (กดปุ่ม "🎲 สร้างข้อมูลตัวอย่าง" เพื่อทดลอง)</td></tr>`;
+    tbody.innerHTML = `<tr><td colspan="8" class="text-center" style="color:var(--slate-400)">ยังไม่มีข้อมูลสัญญาและหลักประกัน</td></tr>`;
     return;
   }
   tbody.innerHTML = list.map(c => `
@@ -1531,7 +1521,7 @@ function renderEquipment() {
   const tbody = document.getElementById('equip-tbody');
   const list = DB.equip || [];
   if (!list.length) {
-    tbody.innerHTML = `<tr><td colspan="10" class="text-center" style="color:var(--slate-400)">ยังไม่มีข้อมูลทะเบียนครุภัณฑ์ (กดปุ่ม "🎲 สร้างข้อมูลตัวอย่าง" เพื่อทดลอง)</td></tr>`;
+    tbody.innerHTML = `<tr><td colspan="10" class="text-center" style="color:var(--slate-400)">ยังไม่มีข้อมูลทะเบียนครุภัณฑ์</td></tr>`;
     return;
   }
   tbody.innerHTML = list.map(e => `
@@ -1579,7 +1569,7 @@ function renderMaterials() {
   const tbody = document.getElementById('mats-tbody');
   const list = DB.mats || [];
   if (!list.length) {
-    tbody.innerHTML = `<tr><td colspan="9" class="text-center" style="color:var(--slate-400)">ยังไม่มีข้อมูลคลังวัสดุ (กดปุ่ม "🎲 สร้างข้อมูลตัวอย่าง" เพื่อทดลอง)</td></tr>`;
+    tbody.innerHTML = `<tr><td colspan="9" class="text-center" style="color:var(--slate-400)">ยังไม่มีข้อมูลคลังวัสดุ</td></tr>`;
     return;
   }
   tbody.innerHTML = list.map(m => {
@@ -1646,7 +1636,7 @@ function renderVendors() {
   const tbody = document.getElementById('vendors-tbody');
   const list = DB.vendors || [];
   if (!list.length) {
-    tbody.innerHTML = `<tr><td colspan="8" class="text-center" style="color:var(--slate-400)">ยังไม่มีข้อมูลคู่ค้า/ผู้รับจ้าง (กดปุ่ม "🎲 สร้างข้อมูลตัวอย่าง" เพื่อทดลอง)</td></tr>`;
+    tbody.innerHTML = `<tr><td colspan="8" class="text-center" style="color:var(--slate-400)">ยังไม่มีข้อมูลคู่ค้า/ผู้รับจ้าง</td></tr>`;
     return;
   }
   tbody.innerHTML = list.map(v => `
@@ -1690,7 +1680,7 @@ function renderRepairs() {
   const tbody = document.getElementById('repairs-tbody');
   const list = DB.repairLog || [];
   if (!list.length) {
-    tbody.innerHTML = `<tr><td colspan="7" class="text-center" style="color:var(--slate-400)">ยังไม่มีข้อมูลประวัติการซ่อม (กดปุ่ม "🎲 สร้างข้อมูลตัวอย่าง" เพื่อทดลอง)</td></tr>`;
+    tbody.innerHTML = `<tr><td colspan="7" class="text-center" style="color:var(--slate-400)">ยังไม่มีข้อมูลประวัติการซ่อม</td></tr>`;
     return;
   }
   tbody.innerHTML = list.map(r => `

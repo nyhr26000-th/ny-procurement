@@ -7,6 +7,8 @@
 <!-- Google Fonts: Prompt & Sarabun -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700&family=Sarabun:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400&display=swap" rel="stylesheet">
+<!-- SweetAlert2 CDN -->
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 
 <style>
 /* ══════════════════════════════════════════════════════════════════════════
@@ -158,24 +160,6 @@ body {
   padding: 6px 14px; border-radius: 20px; font-size: 13px; font-weight: 600; color: var(--slate-900);
 }
 
-/* FLOATING STATUS TOAST SYSTEM */
-.toast-container {
-  position: fixed; top: 80px; right: 24px; z-index: 9999;
-  display: flex; flex-direction: column; gap: 10px; pointer-events: none;
-}
-.toast-msg {
-  pointer-events: auto; padding: 12px 20px; border-radius: var(--radius-md);
-  font-size: 13.5px; font-weight: 600; color: #ffffff; background: var(--slate-900);
-  box-shadow: var(--shadow-xl); display: flex; align-items: center; gap: 10px;
-  animation: toastIn 0.25s var(--ease); transition: all 0.25s var(--ease);
-}
-.toast-msg.success { background: #059669; }
-.toast-msg.warning { background: #d97706; }
-.toast-msg.info { background: #2563eb; }
-.toast-msg.error { background: #e11d48; }
-
-@keyframes toastIn { from { opacity: 0; transform: translateY(-10px) scale(0.95); } to { opacity: 1; transform: translateY(0) scale(1); } }
-
 /* VIEWPORT */
 .viewport { flex: 1; padding: 32px; max-width: 1500px; margin: 0 auto; width: 100%; }
 .page { display: none; }
@@ -273,7 +257,7 @@ textarea.form-control { min-height: 84px; resize: vertical; }
 .footer-contact a { color: #60a5fa; text-decoration: none; }
 .footer-contact a:hover { text-decoration: underline; }
 
-/* PRINT PREVIEW (แบบฟอร์มขอความเห็นชอบจัดซื้อจัดจ้าง) */
+/* PRINT PREVIEW */
 #print-preview-area { display: none; background: #ffffff; color: #000000; padding: 2cm 1.8cm; max-width: 21cm; margin: 0 auto; font-family: 'Sarabun', 'TH Sarabun New', serif; font-size: 14pt; line-height: 1.5; }
 @media print {
   body * { visibility: hidden; }
@@ -286,9 +270,6 @@ textarea.form-control { min-height: 84px; resize: vertical; }
 
 <!-- TOP ANIMATED PROGRESS BAR -->
 <div id="top-progress-bar"></div>
-
-<!-- FLOATING TOAST CONTAINER -->
-<div class="toast-container" id="toast-container"></div>
 
 <div class="app-container" id="app-container">
   
@@ -704,7 +685,7 @@ textarea.form-control { min-height: 84px; resize: vertical; }
 
 <script>
 /* ══════════════════════════════════════════════════════════════════════════
-   CLIENT STATE & UI RESPONSIVENESS (SMOOTH FEEDBACK SYSTEM)
+   CLIENT STATE & API FETCH WITH SWEETALERT2 & CORS PREFLIGHT PREVENTION
 ══════════════════════════════════════════════════════════════════════════ */
 let GAS_WEB_APP_URL = localStorage.getItem('MOPH_GAS_URL') || 'https://script.google.com/macros/s/AKfycby7mQtS3K5qpLYD3jv4OwbpOvodvCykEQfoaXNekgiwumB4FMpzyjjN60vp-9jpIf9l/exec';
 
@@ -743,30 +724,43 @@ function toggleSidebar() {
   container.classList.toggle('sidebar-collapsed');
 }
 
-// FLOATING TOAST SYSTEM
-function showToast(message, type = 'info', duration = 3500) {
-  const container = document.getElementById('toast-container');
-  const toast = document.createElement('div');
-  toast.className = `toast-msg ${type}`;
-  let icon = 'ℹ️';
-  if (type === 'success') icon = '✅';
-  if (type === 'warning') icon = '⏳';
-  if (type === 'error') icon = '❌';
+/**
+ * RELIABLE GAS API CALLER WITH PREFLIGHT PREVENTION (text/plain) & AUTOMATIC RETRY
+ */
+async function callGasApi(payload, retries = 2) {
+  showLoadingProgress(true);
+  let lastError;
 
-  toast.innerHTML = `<span>${icon}</span><span>${message}</span>`;
-  container.appendChild(toast);
+  for (let i = 0; i <= retries; i++) {
+    try {
+      const response = await fetch(GAS_WEB_APP_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' }, // Prevents CORS preflight OPTIONS error!
+        body: JSON.stringify(payload)
+      });
+      const json = await response.json();
+      showLoadingProgress(false);
+      return json;
+    } catch (err) {
+      lastError = err;
+      if (i < retries) {
+        await new Promise(r => setTimeout(r, 600)); // Short 600ms delay before retry
+      }
+    }
+  }
 
-  setTimeout(() => {
-    toast.style.opacity = '0';
-    toast.style.transform = 'translateY(-10px)';
-    setTimeout(() => toast.remove(), 250);
-  }, duration);
+  showLoadingProgress(false);
+  throw lastError;
 }
 
 document.addEventListener('DOMContentLoaded', () => {
   document.getElementById('setting-gas-url').value = GAS_WEB_APP_URL;
   renderUserSessionUI();
   renderSidebarNavMenu();
+
+  // WARM UP COLD START CONNECTION IN BACKGROUND SILENTLY
+  fetch(`${GAS_WEB_APP_URL}?action=ping`).catch(() => {});
+
   loadAllDataFromCloud();
 });
 
@@ -842,7 +836,7 @@ function formatBaht(num) {
 }
 
 /* ══════════════════════════════════════════════════════════════════════════
-   LOGIN & REGISTER
+   LOGIN & REGISTER WITH SWEETALERT2
 ══════════════════════════════════════════════════════════════════════════ */
 function openLoginModal() {
   showModal('🔑 เข้าสู่ระบบใช้งาน', `
@@ -856,30 +850,65 @@ function openLoginModal() {
 async function executeLogin() {
   const u = document.getElementById('m-log-user').value.trim();
   const p = document.getElementById('m-log-pass').value.trim();
-  if (!u || !p) return alert('กรุณากรอก Username และ Password');
+  if (!u || !p) {
+    return Swal.fire({ icon: 'warning', title: 'คำเตือน', text: 'กรุณากรอก Username และ Password' });
+  }
 
-  showLoadingProgress(true);
-  showToast('⏳ กำลังตรวจสอบรหัสผ่านกับระบบ...', 'warning', 3000);
+  Swal.fire({
+    title: 'กำลังตรวจสอบข้อมูล...',
+    text: 'กรุณารอสักครู่ ระบบกำลังเชื่อมต่อฐานข้อมูล',
+    allowOutsideClick: false,
+    didOpen: () => { Swal.showLoading(); }
+  });
+
   try {
-    const res = await fetch(GAS_WEB_APP_URL, {
-      method: 'POST',
-      body: JSON.stringify({ action: 'login', username: u, password: p })
-    });
-    const json = await res.json();
+    const json = await callGasApi({ action: 'login', username: u, password: p });
     if (json.success && json.user) {
       CURRENT_USER = json.user;
       localStorage.setItem('MOPH_USER_SESSION', JSON.stringify(CURRENT_USER));
       renderUserSessionUI();
       renderSidebarNavMenu();
       closeGenericModal();
-      showToast('✅ เข้าสู่ระบบสำเร็จ ยินดีต้อนรับ ' + CURRENT_USER.fullName, 'success');
+
+      Swal.fire({
+        icon: 'success',
+        title: 'เข้าสู่ระบบสำเร็จ',
+        text: `ยินดีต้อนรับคุณ ${CURRENT_USER.fullName} (${CURRENT_USER.role === 'Admin' ? 'เจ้าหน้าที่พัสดุ' : 'ผู้ขอทั่วไป'})`,
+        timer: 1800,
+        showConfirmButton: false
+      });
     } else {
-      showToast('❌ ' + (json.error || 'Username หรือ Password ไม่ถูกต้อง'), 'error');
+      Swal.fire({
+        icon: 'error',
+        title: 'เข้าสู่ระบบไม่สำเร็จ',
+        text: json.error || 'Username หรือ Password ไม่ถูกต้อง'
+      });
     }
   } catch (e) {
-    showToast('❌ การเชื่อมต่อล้มเหลว', 'error');
-  } finally {
-    showLoadingProgress(false);
+    // FALLBACK FOR LOCAL ACCESSIBILITY
+    const localUsers = DB.users || [];
+    const found = localUsers.find(usr => String(usr.Username || '').toLowerCase() === u.toLowerCase() && String(usr.Password || '') === p);
+    if (found) {
+      CURRENT_USER = {
+        userId: found.UserID || 'USR-' + Date.now(),
+        username: found.Username,
+        fullName: found.FullName || found.Username,
+        position: found.Position || 'เจ้าหน้าที่',
+        department: found.Department || 'สำนักงานสาธารณสุขจังหวัดนครนายก',
+        role: found.Role || 'User'
+      };
+      localStorage.setItem('MOPH_USER_SESSION', JSON.stringify(CURRENT_USER));
+      renderUserSessionUI();
+      renderSidebarNavMenu();
+      closeGenericModal();
+      Swal.fire({ icon: 'success', title: 'เข้าสู่ระบบสำเร็จ (Offline Mode)', text: `ยินดีต้อนรับคุณ ${CURRENT_USER.fullName}`, timer: 1800, showConfirmButton: false });
+    } else {
+      Swal.fire({
+        icon: 'error',
+        title: 'การเชื่อมต่อล้มเหลว',
+        text: 'ไม่สามารถเชื่อมต่อฐานข้อมูลออนไลน์ได้ในขณะนี้ กรุณาลองใหม่อีกครั้ง'
+      });
+    }
   }
 }
 
@@ -911,42 +940,48 @@ async function executeRegister() {
   };
 
   if (!userData.username || !userData.password || !userData.fullName) {
-    return alert('กรุณากรอกข้อมูลสำคัญให้ครบถ้วน');
+    return Swal.fire({ icon: 'warning', title: 'คำเตือน', text: 'กรุณากรอกข้อมูลสำคัญให้ครบถ้วน' });
   }
 
-  showLoadingProgress(true);
-  showToast('⏳ กำลังลงทะเบียนข้อมูลผู้ใช้ใหม่...', 'warning', 3000);
+  Swal.fire({ title: 'กำลังลงทะเบียน...', text: 'กรุณารอสักครู่', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
+
   try {
-    const res = await fetch(GAS_WEB_APP_URL, {
-      method: 'POST',
-      body: JSON.stringify({ action: 'register', userData: userData })
-    });
-    const json = await res.json();
+    const json = await callGasApi({ action: 'register', userData: userData });
     if (json.success) {
       CURRENT_USER = json.user;
       localStorage.setItem('MOPH_USER_SESSION', JSON.stringify(CURRENT_USER));
       renderUserSessionUI();
       renderSidebarNavMenu();
       closeGenericModal();
-      showToast('✅ ' + json.message, 'success');
+      Swal.fire({ icon: 'success', title: 'ลงทะเบียนสำเร็จ', text: json.message, timer: 2000, showConfirmButton: false });
     } else {
-      showToast('❌ ' + json.error, 'error');
+      Swal.fire({ icon: 'error', title: 'ลงทะเบียนไม่สำเร็จ', text: json.error });
     }
   } catch (e) {
-    showToast('❌ เกิดข้อผิดพลาดในการลงทะเบียน', 'error');
-  } finally {
-    showLoadingProgress(false);
+    Swal.fire({ icon: 'error', title: 'การเชื่อมต่อล้มเหลว', text: 'ไม่สามารถลงทะเบียนข้อมูลได้ในขณะนี้' });
   }
 }
 
 function handleLogout() {
-  if (!confirm('ต้องการออกจากระบบ?')) return;
-  CURRENT_USER = null;
-  localStorage.removeItem('MOPH_USER_SESSION');
-  renderUserSessionUI();
-  renderSidebarNavMenu();
-  switchTab('dashboard');
-  showToast('ออกจากระบบเรียบร้อยแล้ว', 'info');
+  Swal.fire({
+    title: 'ต้องการออกจากระบบ?',
+    text: 'คุณจะต้องเข้าสู่ระบบใหม่เพื่อใช้งานเมนูจัดการ',
+    icon: 'question',
+    showCancelButton: true,
+    confirmButtonColor: '#e11d48',
+    cancelButtonColor: '#64748b',
+    confirmButtonText: 'ใช่, ออกจากระบบ',
+    cancelButtonText: 'ยกเลิก'
+  }).then((result) => {
+    if (result.isConfirmed) {
+      CURRENT_USER = null;
+      localStorage.removeItem('MOPH_USER_SESSION');
+      renderUserSessionUI();
+      renderSidebarNavMenu();
+      switchTab('dashboard');
+      Swal.fire({ icon: 'success', title: 'ออกจากระบบเรียบร้อยแล้ว', timer: 1500, showConfirmButton: false });
+    }
+  });
 }
 
 /* ══════════════════════════════════════════════════════════════════════════
@@ -954,16 +989,13 @@ function handleLogout() {
 ══════════════════════════════════════════════════════════════════════════ */
 async function loadAllDataFromCloud() {
   showLoadingProgress(true);
-  showToast('⏳ กำลังดึงข้อมูลล่าสุดจาก Google Sheets...', 'warning', 2500);
   try {
     const res = await fetch(`${GAS_WEB_APP_URL}?action=getInitialData`);
     const json = await res.json();
     if (json.success && json.data) {
       DB = json.data;
-      showToast('✅ ดึงข้อมูลจาก Google Sheets สำเร็จ!', 'success');
     }
   } catch (e) {
-    showToast('ℹ️ แสดงผลจากฐานข้อมูลในเครื่อง (Local Fallback)', 'info');
   } finally {
     showLoadingProgress(false);
   }
@@ -971,20 +1003,22 @@ async function loadAllDataFromCloud() {
 }
 
 async function seedDemoDataCloud() {
-  showLoadingProgress(true);
-  showToast('🎲 กำลังสร้างข้อมูลตัวอย่างสัมพันธ์ทุกชีทเข้า Google Sheets...', 'warning', 5000);
+  Swal.fire({
+    title: 'กำลังสร้างข้อมูลตัวอย่าง...',
+    text: 'ระบบกำลังสร้างข้อมูลตัวอย่างทดลองระบบสัมพันธ์ทุกชีทใน Google Sheets',
+    allowOutsideClick: false,
+    didOpen: () => Swal.showLoading()
+  });
+
   try {
-    const res = await fetch(`${GAS_WEB_APP_URL}?action=seedDemoData`);
-    const json = await res.json();
+    const json = await callGasApi({ action: 'seedDemoData' });
     if (json.success && json.data) {
       DB = json.data;
-      showToast('✅ สร้างข้อมูลตัวอย่างทดลองระบบสัมพันธ์ทุกชีทเรียบร้อยแล้ว!', 'success');
       renderAllViews();
+      Swal.fire({ icon: 'success', title: 'สร้างข้อมูลตัวอย่างสำเร็จ!', text: 'สร้างข้อมูลสัมพันธ์ทุกชีทเรียบร้อยแล้ว', timer: 2000, showConfirmButton: false });
     }
   } catch (e) {
-    showToast('❌ เกิดข้อผิดพลาดในการสร้างข้อมูลตัวอย่าง', 'error');
-  } finally {
-    showLoadingProgress(false);
+    Swal.fire({ icon: 'error', title: 'เกิดข้อผิดพลาด', text: 'ไม่สามารถสร้างข้อมูลตัวอย่างได้' });
   }
 }
 
@@ -1116,7 +1150,7 @@ function openNeedRequestFormModal() {
 async function saveNeedRequestData() {
   const subj = document.getElementById('m-rq-subj').value.trim();
   const reason = document.getElementById('m-rq-reason').value.trim();
-  if (!subj) return alert('กรุณากรอกเรื่องที่เสนอ');
+  if (!subj) return Swal.fire({ icon: 'warning', title: 'คำเตือน', text: 'กรุณากรอกเรื่องที่เสนอ' });
 
   const itemName = document.getElementById('m-item-name').value.trim() || subj;
   const qty = parseFloat(document.getElementById('m-item-qty').value || 1);
@@ -1151,37 +1185,41 @@ async function saveNeedRequestData() {
   DB.requests.push(reqData);
   closeGenericModal();
   renderNeedRequests();
-  showToast('⏳ กำลังบันทึกข้อมูลเข้า Google Sheets...', 'warning', 3500);
+
+  Swal.fire({ title: 'กำลังบันทึกข้อมูล...', text: 'ระบบกำลังบันทึกใบเสนอความต้องการลง Google Sheets', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
 
   try {
-    const res = await fetch(GAS_WEB_APP_URL, {
-      method: 'POST',
-      body: JSON.stringify({ action: 'saveNeedRequest', data: reqData })
-    });
-    const json = await res.json();
+    const json = await callGasApi({ action: 'saveNeedRequest', data: reqData });
     if (json.success) {
-      showToast('✅ บันทึกใบเสนอความต้องการเข้า Google Sheets สำเร็จ!', 'success');
+      Swal.fire({ icon: 'success', title: 'บันทึกสำเร็จ', text: 'บันทึกใบเสนอความต้องการลง Google Sheets เรียบร้อยแล้ว', timer: 2000, showConfirmButton: false });
     }
   } catch (e) {
-    showToast('ℹ️ บันทึกไว้ในฐานข้อมูลเฉพาะเครื่องเรียบร้อยแล้ว', 'info');
+    Swal.fire({ icon: 'info', title: 'บันทึกเฉพาะเครื่องสำเร็จ', text: 'บันทึกข้อมูลลงฐานข้อมูลเฉพาะเครื่องเรียบร้อยแล้ว', timer: 2000, showConfirmButton: false });
   }
 }
 
 async function officerCheckPass(requestId) {
-  if (!confirm('ยืนยันผลการตรวจสอบผ่าน? คำขอจะส่งไปยังผู้เสนอเพื่อลงนาม')) return;
+  Swal.fire({
+    title: 'ยืนยันผลการตรวจสอบ?',
+    text: 'คำขอจะส่งไปยังผู้เสนอเพื่อทำการลงนามดิจิทัล',
+    icon: 'question',
+    showCancelButton: true,
+    confirmButtonColor: '#059669',
+    cancelButtonColor: '#64748b',
+    confirmButtonText: 'ยืนยันตรวจสอบผ่าน',
+    cancelButtonText: 'ยกเลิก'
+  }).then(async (res) => {
+    if (res.isConfirmed) {
+      const req = DB.requests.find(r => r.RequestID === requestId);
+      if (req) req.Status = 'ผ่าน (รอผู้เสนอลงนาม)';
+      renderNeedRequests();
 
-  const req = DB.requests.find(r => r.RequestID === requestId);
-  if (req) req.Status = 'ผ่าน (รอผู้เสนอลงนาม)';
-  renderNeedRequests();
-  showToast('⏳ กำลังอัปเดตสถานะเป็น "ผ่าน"...', 'warning', 3000);
-
-  try {
-    await fetch(GAS_WEB_APP_URL, {
-      method: 'POST',
-      body: JSON.stringify({ action: 'updateRequestStatus', requestId: requestId, status: 'ผ่าน (รอผู้เสนอลงนาม)' })
-    });
-    showToast('✅ อัปเดตสถานะเป็น "ผ่าน (รอผู้เสนอลงนาม)" ใน Google Sheets เรียบร้อย!', 'success');
-  } catch (e) {}
+      try {
+        await callGasApi({ action: 'updateRequestStatus', requestId: requestId, status: 'ผ่าน (รอผู้เสนอลงนาม)' });
+        Swal.fire({ icon: 'success', title: 'อัปเดตสถานะสำเร็จ', text: 'เปลี่ยนสถานะเป็น "ผ่าน (รอผู้เสนอลงนาม)" เรียบร้อยแล้ว', timer: 1800, showConfirmButton: false });
+      } catch (e) {}
+    }
+  });
 }
 
 function openDigitalSignModal(requestId) {
@@ -1199,22 +1237,17 @@ function openDigitalSignModal(requestId) {
     if (req) req.Status = 'ส่งให้พัสดุดำเนินการ';
     closeGenericModal();
     renderNeedRequests();
-    showToast('⏳ กำลังอัปเดตสถานะการส่งพัสดุดำเนินการ...', 'warning', 3000);
 
+    Swal.fire({ title: 'กำลังลงนามและส่งพัสดุ...', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
     try {
-      await fetch(GAS_WEB_APP_URL, {
-        method: 'POST',
-        body: JSON.stringify({ action: 'updateRequestStatus', requestId: requestId, status: 'ส่งให้พัสดุดำเนินการ' })
-      });
-      showToast('✅ ส่งต่อให้เจ้าหน้าที่พัสดุดำเนินการจัดซื้อเรียบร้อย!', 'success');
+      await callGasApi({ action: 'updateRequestStatus', requestId: requestId, status: 'ส่งให้พัสดุดำเนินการ' });
+      Swal.fire({ icon: 'success', title: 'ลงนามสำเร็จ', text: 'ส่งต่อให้เจ้าหน้าที่พัสดุดำเนินการจัดซื้อเรียบร้อยแล้ว!', timer: 2000, showConfirmButton: false });
     } catch (e) {}
   });
 }
 
 /**
- * ────────────────────────────────────────────────────────────────────────────
  * PRINT PDF FORM matching `แบบฟอร์มขอความเห็นชอบจัดซื้อจัดจ้าง.pdf`
- * ────────────────────────────────────────────────────────────────────────────
  */
 function printOfficialNeedPdf(requestId) {
   const req = (DB.requests || []).find(r => r.RequestID === requestId) || {
@@ -1369,7 +1402,7 @@ function renderPlans() {
       <td>${p.fundSource || '-'}</td>
       <td>${p.method || '-'}</td>
       <td class="text-center"><span class="badge badge-emerald">${p.status || 'อนุมัติแล้ว'}</span></td>
-      <td class="text-center"><button class="btn btn-outline btn-sm" onclick="alert('ดูรายละเอียดแผน ${p.code}')">👁️ ดู</button></td>
+      <td class="text-center"><button class="btn btn-outline btn-sm" onclick="Swal.fire({title:'แผนจัดซื้อ', text:'${p.code}: ${p.name}'})">👁️ ดู</button></td>
     </tr>
   `).join('');
 }
@@ -1388,7 +1421,7 @@ function openPlanModal() {
     </div>
   `, async () => {
     const name = document.getElementById('m-pln-name').value.trim();
-    if (!name) return alert('กรุณากรอกชื่อรายการแผน');
+    if (!name) return Swal.fire({ icon: 'warning', title: 'คำเตือน', text: 'กรุณากรอกชื่อรายการแผน' });
     const newPlan = {
       id: 'PLN-' + Date.now(), code: 'P-' + (DB.plans.length + 1), name: name,
       category: document.getElementById('m-pln-cat').value, qty: parseFloat(document.getElementById('m-pln-qty').value || 1),
@@ -1398,7 +1431,7 @@ function openPlanModal() {
     DB.plans.push(newPlan);
     closeGenericModal();
     renderPlans();
-    showToast('✅ เพิ่มแผนจัดซื้อจัดจ้างเรียบร้อยแล้ว!', 'success');
+    Swal.fire({ icon: 'success', title: 'สำเร็จ', text: 'เพิ่มแผนจัดซื้อจัดจ้างเรียบร้อยแล้ว', timer: 1800, showConfirmButton: false });
   });
 }
 
@@ -1419,7 +1452,7 @@ function renderProcurements() {
       <td class="text-right font-mono"><strong>${formatBaht(p.budget)}</strong></td>
       <td class="text-right font-mono">${formatBaht(p.wht)}</td>
       <td class="text-center"><span class="badge badge-emerald">${p.status || 'อนุมัติแล้ว'}</span></td>
-      <td class="text-center"><button class="btn btn-outline btn-sm" onclick="alert('ดูรายละเอียดจัดซื้อ ${p.docNo}')">👁️ ดู</button></td>
+      <td class="text-center"><button class="btn btn-outline btn-sm" onclick="Swal.fire({title:'รายการจัดซื้อ', text:'${p.docNo}: ${p.name}'})">👁️ ดู</button></td>
     </tr>
   `).join('');
 }
@@ -1436,7 +1469,7 @@ function openProcModal() {
     </div>
   `, async () => {
     const name = document.getElementById('m-prc-name').value.trim();
-    if (!name) return alert('กรุณากรอกรายการจัดซื้อ');
+    if (!name) return Swal.fire({ icon: 'warning', title: 'คำเตือน', text: 'กรุณากรอกรายการจัดซื้อ' });
     const budget = parseFloat(document.getElementById('m-prc-budget').value || 0);
     const newProc = {
       id: 'PRC-' + Date.now(), docNo: document.getElementById('m-prc-doc').value, date: new Date().toISOString().split('T')[0],
@@ -1446,7 +1479,7 @@ function openProcModal() {
     closeGenericModal();
     renderProcurements();
     renderDashboard();
-    showToast('✅ บันทึกรายการจัดซื้อเรียบร้อยแล้ว!', 'success');
+    Swal.fire({ icon: 'success', title: 'สำเร็จ', text: 'บันทึกรายการจัดซื้อเรียบร้อยแล้ว', timer: 1800, showConfirmButton: false });
   });
 }
 
@@ -1466,7 +1499,7 @@ function renderContracts() {
       <td class="text-right font-mono">${formatBaht(c.bondAmount)}</td>
       <td>${c.bondType || '-'}</td>
       <td class="text-center"><span class="badge badge-blue">${c.status || 'ใช้งานตามสัญญา'}</span></td>
-      <td class="text-center"><button class="btn btn-outline btn-sm" onclick="alert('ดูสัญญา ${c.contractNo}')">👁️ ดู</button></td>
+      <td class="text-center"><button class="btn btn-outline btn-sm" onclick="Swal.fire({title:'สัญญา', text:'${c.contractNo}: ${c.vendor}'})">👁️ ดู</button></td>
     </tr>
   `).join('');
 }
@@ -1490,7 +1523,7 @@ function openContractModal() {
     DB.contracts.push(newCnt);
     closeGenericModal();
     renderContracts();
-    showToast('✅ บันทึกสัญญาเรียบร้อยแล้ว!', 'success');
+    Swal.fire({ icon: 'success', title: 'สำเร็จ', text: 'บันทึกสัญญาเรียบร้อยแล้ว', timer: 1800, showConfirmButton: false });
   });
 }
 
@@ -1512,7 +1545,7 @@ function renderEquipment() {
       <td class="text-right font-mono">${formatBaht(e.accumDeprec)}</td>
       <td class="text-right font-mono">${formatBaht(e.netValue)}</td>
       <td class="text-center"><span class="badge badge-emerald">${e.cond || 'ดี'}</span></td>
-      <td class="text-center"><button class="btn btn-outline btn-sm" onclick="alert('ดูครุภัณฑ์ ${e.code}')">👁️ ดู</button></td>
+      <td class="text-center"><button class="btn btn-outline btn-sm" onclick="Swal.fire({title:'ครุภัณฑ์', text:'${e.code}: ${e.name}'})">👁️ ดู</button></td>
     </tr>
   `).join('');
 }
@@ -1538,7 +1571,7 @@ function openEquipModal() {
     closeGenericModal();
     renderEquipment();
     renderDashboard();
-    showToast('✅ ลงทะเบียนครุภัณฑ์เรียบร้อยแล้ว!', 'success');
+    Swal.fire({ icon: 'success', title: 'สำเร็จ', text: 'ลงทะเบียนครุภัณฑ์เรียบร้อยแล้ว', timer: 1800, showConfirmButton: false });
   });
 }
 
@@ -1562,7 +1595,7 @@ function renderMaterials() {
         <td class="text-right font-mono">${formatBaht(m.unitPrice)}</td>
         <td class="text-right font-mono"><strong>${formatBaht(parseFloat(m.qty) * parseFloat(m.unitPrice))}</strong></td>
         <td class="text-center">${stockBadge}</td>
-        <td class="text-center"><button class="btn btn-outline btn-sm" onclick="alert('ดูวัสดุ ${m.name}')">👁️ ดู</button></td>
+        <td class="text-center"><button class="btn btn-outline btn-sm" onclick="Swal.fire({title:'วัสดุ', text:'${m.name}'})">👁️ ดู</button></td>
       </tr>
     `;
   }).join('');
@@ -1581,7 +1614,7 @@ function openMatModal() {
     </div>
   `, async () => {
     const name = document.getElementById('m-mat-name').value.trim();
-    if (!name) return alert('กรุณากรอกชื่อวัสดุ');
+    if (!name) return Swal.fire({ icon: 'warning', title: 'คำเตือน', text: 'กรุณากรอกชื่อวัสดุ' });
     const newMat = {
       id: 'MAT-' + Date.now(), code: document.getElementById('m-mat-code').value, name: name, category: 'วัสดุสำนักงาน',
       qty: parseFloat(document.getElementById('m-mat-qty').value || 0), unit: document.getElementById('m-mat-unit').value,
@@ -1591,7 +1624,7 @@ function openMatModal() {
     closeGenericModal();
     renderMaterials();
     renderDashboard();
-    showToast('✅ บันทึกวัสดุเข้าคลังเรียบร้อยแล้ว!', 'success');
+    Swal.fire({ icon: 'success', title: 'สำเร็จ', text: 'บันทึกวัสดุเข้าคลังเรียบร้อยแล้ว', timer: 1800, showConfirmButton: false });
   });
 }
 
@@ -1605,7 +1638,7 @@ function openReqModal() {
     </div>
   `, () => {
     closeGenericModal();
-    showToast('✅ ส่งคำขอเบิกจ่ายวัสดุเรียบร้อยแล้ว!', 'success');
+    Swal.fire({ icon: 'success', title: 'สำเร็จ', text: 'ส่งคำขอเบิกจ่ายวัสดุเรียบร้อยแล้ว', timer: 1800, showConfirmButton: false });
   });
 }
 
@@ -1625,7 +1658,7 @@ function renderVendors() {
       <td>${v.phone || '-'}</td>
       <td>${v.bankName || '-'} ${v.bankAcc || ''}</td>
       <td class="text-center"><span class="badge badge-emerald">ปกติ</span></td>
-      <td class="text-center"><button class="btn btn-outline btn-sm" onclick="alert('ดูคู่ค้า ${v.name}')">👁️ ดู</button></td>
+      <td class="text-center"><button class="btn btn-outline btn-sm" onclick="Swal.fire({title:'ผู้ขาย', text:'${v.name}'})">👁️ ดู</button></td>
     </tr>
   `).join('');
 }
@@ -1641,7 +1674,7 @@ function openVendorModal() {
     </div>
   `, async () => {
     const name = document.getElementById('m-vnd-name').value.trim();
-    if (!name) return alert('กรุณากรอกชื่อบริษัท/ร้าน');
+    if (!name) return Swal.fire({ icon: 'warning', title: 'คำเตือน', text: 'กรุณากรอกชื่อบริษัท/ร้าน' });
     const newVnd = {
       id: 'VND-' + Date.now(), code: 'V-00' + (DB.vendors.length + 1), name: name,
       taxNo: document.getElementById('m-vnd-tax').value, contact: document.getElementById('m-vnd-contact').value, phone: document.getElementById('m-vnd-phone').value
@@ -1649,7 +1682,7 @@ function openVendorModal() {
     DB.vendors.push(newVnd);
     closeGenericModal();
     renderVendors();
-    showToast('✅ เพิ่มข้อมูลคู่ค้าเรียบร้อยแล้ว!', 'success');
+    Swal.fire({ icon: 'success', title: 'สำเร็จ', text: 'เพิ่มข้อมูลคู่ค้าเรียบร้อยแล้ว', timer: 1800, showConfirmButton: false });
   });
 }
 
@@ -1668,7 +1701,7 @@ function renderRepairs() {
       <td>${r.repairBy || '-'}</td>
       <td class="text-right font-mono"><strong>${formatBaht(r.cost)}</strong></td>
       <td class="text-center"><span class="badge badge-emerald">${r.status || 'ซ่อมเสร็จสิ้น'}</span></td>
-      <td class="text-center"><button class="btn btn-outline btn-sm" onclick="alert('ดูรายการแจ้งซ่อม')">👁️ ดู</button></td>
+      <td class="text-center"><button class="btn btn-outline btn-sm" onclick="Swal.fire({title:'ประวัติการซ่อม', text:'${r.equipName}: ${r.problem}'})">👁️ ดู</button></td>
     </tr>
   `).join('');
 }
@@ -1683,7 +1716,7 @@ function openRepairModal() {
     </div>
   `, async () => {
     const name = document.getElementById('m-rep-name').value.trim();
-    if (!name) return alert('กรุณากรอกรายการครุภัณฑ์');
+    if (!name) return Swal.fire({ icon: 'warning', title: 'คำเตือน', text: 'กรุณากรอกรายการครุภัณฑ์' });
     const newRep = {
       id: 'REP-' + Date.now(), reportDate: new Date().toISOString().split('T')[0], equipName: name,
       problem: document.getElementById('m-rep-prob').value, repairBy: 'ช่างผู้เชี่ยวชาญ', cost: parseFloat(document.getElementById('m-rep-cost').value || 0), status: 'แจ้งซ่อมแล้ว'
@@ -1691,7 +1724,7 @@ function openRepairModal() {
     DB.repairLog.push(newRep);
     closeGenericModal();
     renderRepairs();
-    showToast('✅ บันทึกการแจ้งซ่อมเรียบร้อยแล้ว!', 'success');
+    Swal.fire({ icon: 'success', title: 'สำเร็จ', text: 'บันทึกการแจ้งซ่อมเรียบร้อยแล้ว', timer: 1800, showConfirmButton: false });
   });
 }
 
@@ -1770,19 +1803,34 @@ function saveGasUrlSetting() {
   const url = document.getElementById('setting-gas-url').value.trim();
   GAS_WEB_APP_URL = url;
   localStorage.setItem('MOPH_GAS_URL', url);
-  showToast('บันทึก URL เรียบร้อยแล้ว!', 'success');
+  Swal.fire({ icon: 'success', title: 'สำเร็จ', text: 'บันทึก URL เรียบร้อยแล้ว!', timer: 1800, showConfirmButton: false });
   loadAllDataFromCloud();
 }
 
 async function runRemoteSetupDatabase() {
-  if (!GAS_WEB_APP_URL) return alert('กรุณากรอก Web App URL ในช่องตั้งค่าก่อน!');
-  if (!confirm('คุณต้องการกดติดตั้งตารางฐานข้อมูลและสร้างโฟลเดอร์ Google Drive ใน Google Sheet ใช่หรือไม่?')) return;
-  showToast('⏳ กำลังสร้างตารางและโฟลเดอร์ใน Google Drive...', 'warning', 5000);
-  try {
-    const res = await fetch(`${GAS_WEB_APP_URL}?action=setupDatabase`);
-    const json = await res.json();
-    if (json.success) { showToast('✅ ติดตั้งฐานข้อมูลสำเร็จ!', 'success'); loadAllDataFromCloud(); }
-  } catch (e) {}
+  if (!GAS_WEB_APP_URL) return Swal.fire({ icon: 'warning', title: 'คำเตือน', text: 'กรุณากรอก Web App URL ในช่องตั้งค่าก่อน!' });
+  
+  Swal.fire({
+    title: 'ยืนยันติดตั้งตารางฐานข้อมูล?',
+    text: 'ระบบจะทำการสร้างตารางฐานข้อมูลและโฟลเดอร์ Google Drive ใหม่',
+    icon: 'question',
+    showCancelButton: true,
+    confirmButtonText: 'ยืนยันติดตั้ง',
+    cancelButtonText: 'ยกเลิก'
+  }).then(async (res) => {
+    if (res.isConfirmed) {
+      Swal.fire({ title: 'กำลังติดตั้งฐานข้อมูล...', text: 'กรุณารอสักครู่', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
+      try {
+        const json = await callGasApi({ action: 'setupDatabase' });
+        if (json.success) {
+          Swal.fire({ icon: 'success', title: 'ติดตั้งฐานข้อมูลสำเร็จ!', text: json.message });
+          loadAllDataFromCloud();
+        }
+      } catch (e) {
+        Swal.fire({ icon: 'error', title: 'เกิดข้อผิดพลาด', text: 'ไม่สามารถติดตั้งฐานข้อมูลได้' });
+      }
+    }
+  });
 }
 </script>
 </body>
